@@ -3,7 +3,7 @@ import type { Routine } from '@gymsheet/types';
 import {
   buildActivateInput, buildCardioPlan, buildCardioSet, cardioProgressLabel, defaultCardioForm, describeProposal,
   emptyLiftForm, epley, estimateFromForm, formatClock, formatKg, hasErrors, isoWeekday, mainLifts, maxHeartRate,
-  multiplierLabel, nextSession, realisticGoalRange, targetMinutesForWeek, validateCardio, validateLifts, weekLabel,
+  isProgramFinished, multiplierLabel, nextSession, shortWeekLabel, realisticGoalRange, targetMinutesForWeek, validateCardio, validateLifts, weekLabel,
   zoneBounds, zoneOfHeartRate, zoneOfRpe,
 } from './index';
 
@@ -70,6 +70,15 @@ describe('tarjeta del programa', () => {
     expect(multiplierLabel(1.4)).toBe('x1,4');
     expect(weekLabel({ semanaActual: 3, semanasTotales: 12, multiplicador: 1.4 })).toBe('Semana 3 de 12 · x1,4');
     expect(weekLabel({ semanaActual: 1, semanasTotales: 9, multiplicador: 1 })).toBe('Semana 1 de 9');
+  });
+  it('chip corto de semana y «terminó» con estado y fecha', () => {
+    expect(shortWeekLabel({ semanaActual: 3, semanasTotales: 5 })).toBe('Sem 3/5');
+    expect(shortWeekLabel({ semanaActual: null, semanasTotales: 5 })).toBe('Fuera de calendario');
+    const today = new Date(2026, 11, 30);
+    expect(isProgramFinished({ estado: 'FINISHED', fechaFinPrevista: '2027-02-01' }, today)).toBe(true);
+    expect(isProgramFinished({ estado: 'ACTIVE', fechaFinPrevista: '2026-12-30' }, today)).toBe(false);
+    expect(isProgramFinished({ estado: 'ACTIVE', fechaFinPrevista: '2026-12-29' }, today)).toBe(true);
+    expect(isProgramFinished({ estado: 'STOPPED', fechaFinPrevista: '2026-01-01' }, today)).toBe(false);
   });
   it('próxima sesión: hoy, siguiente día o la vuelta de la semana', () => {
     expect(nextSession(routine, 1)).toMatchObject({ dia: 1, esHoy: true, nombre: 'Empuje' });

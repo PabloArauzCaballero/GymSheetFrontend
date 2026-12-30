@@ -3,19 +3,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { isoWeekday, nextSession, targetMinutesForWeek, weekLabel } from '@gymsheet/hooks';
+import { isoWeekday, isProgramFinished, nextSession, shortWeekLabel, targetMinutesForWeek, weekLabel } from '@gymsheet/hooks';
 import { cardioModalityLabels } from '@gymsheet/hooks';
 import type { Program } from '@gymsheet/types';
 import { programService, routineService, workoutService } from '@/api/services';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
 import { dayLabel } from '@/features/programs/labels';
-import { isProgramOver } from '@/features/programs/program-card';
 import { useStartRoutine } from '@/features/routine-detail/use-start-routine';
 import {
   accentContrast,
   colors,
-  comfortableTouchTarget,
+  controlHeights,
   iconSizes,
   metricColors,
   radii,
@@ -24,19 +23,22 @@ import {
 } from '@/theme';
 
 /**
- * Las rutinas activadas en Rutinas, en una fila cada una (Pablo, 2026-10-18):
- * pesas y cardio pueden convivir y dos tarjetas grandes se comían media
- * pantalla. Tocar la fila abre el programa (pesas) o «Mi rutina» en cardio;
- * el botón redondo entra directo al entreno de hoy o a registrar cardio.
+ * Las rutinas activadas en Rutinas, en una fila de una línea cada una (~56):
+ * icono 32 · título · chip «Sem 3/5» o «Terminó» · chevron. Pesas y cardio
+ * conviven y dos tarjetas grandes se comían media pantalla. Tocar la fila abre
+ * el programa (pesas) o «Mi rutina» en cardio; el botón redondo (la acción
+ * principal, en acento) entra directo al entreno de hoy o a registrar cardio.
+ * El detalle (hoy toca…, descarga, minutos) va en la etiqueta accesible y en
+ * la ficha del programa, no en una segunda línea que se truncaba.
  */
 export function ActiveProgramsCompact({ strength, cardio }: { strength: Program | null; cardio: Program | null }) {
   if (!strength && !cardio) return null;
   return (
     <View
       style={{
-        borderRadius: radii.lg,
+        borderRadius: radii.xl,
         borderCurve: 'continuous',
-        backgroundColor: colors.surfaceRaised,
+        backgroundColor: colors.surfaceLow,
         boxShadow: shadows.e1,
         overflow: 'hidden',
       }}
@@ -51,7 +53,9 @@ export function ActiveProgramsCompact({ strength, cardio }: { strength: Program 
   );
 }
 
-const ICON_TILE = 36;
+const ICON_TILE = 32;
+/** Alto de la fila: 56, el de una fila de lista compacta. */
+const ROW_HEIGHT = 56;
 
 function StrengthRow({ program }: { program: Program }) {
   const router = useRouter();
@@ -64,17 +68,19 @@ function StrengthRow({ program }: { program: Program }) {
   const recent = useQuery({ queryKey: ['workouts', 'recent'], queryFn: () => workoutService.list(40) });
   const openSession = recent.data?.items.find((item) => item.estado === 'EN_PROGRESO');
   const next = routine.data ? nextSession(routine.data, isoWeekday(new Date())) : null;
-  const over = isProgramOver(program);
+  const over = isProgramFinished(program);
   const todayText = next?.esHoy ? dayLabel('Hoy', next.nombre) : null;
-  const meta = over
-    ? 'Terminó · decide qué sigue'
-    : [weekLabel(program), program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(' · ');
+  const detail = over
+    ? 'Terminó, decide qué sigue'
+    : [weekLabel(program), program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(', ');
   const canPlay = !over && Boolean(program.rutinaId) && Boolean(openSession || next?.esHoy);
 
   return (
     <ProgramRow
+      chip={over ? 'Terminó' : shortWeekLabel(program)}
+      chipTone={over ? 'attention' : 'neutral'}
+      detail={detail}
       icon="barbell-outline"
-      meta={meta}
       onPress={() =>
         router.push({ pathname: over ? '/routines/program/close/[id]' : '/routines/program/[id]', params: { id: program.id } })
       }
@@ -114,14 +120,16 @@ function CardioRow({ program }: { program: Program }) {
     ? targetMinutesForWeek(plan.minutosObjetivo, plan.progresionPctSemana, week.numero) * week.sesionesPlan
     : null;
   const minutes = Math.round(week?.minutosCardio ?? 0);
-  const meta = [weekLabel(program), target !== null ? `${minutes} / ${Math.round(target)} min` : null]
+  const detail = [weekLabel(program), target !== null ? `${minutes} de ${Math.round(target)} minutos` : null]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   return (
     <ProgramRow
+      chip={shortWeekLabel(program)}
+      chipTone="neutral"
+      detail={detail}
       icon="pulse-outline"
-      meta={meta}
       onPress={() => router.push({ pathname: '/routines/activa', params: { tipo: 'cardio' } })}
       testID="program-card-cardio"
       title={plan ? `Cardio · ${cardioModalityLabels[plan.modalidad]}` : 'Plan de cardio'}
@@ -142,7 +150,9 @@ function ProgramRow({
   icon,
   tone,
   title,
-  meta,
+  chip,
+  chipTone,
+  detail,
   onPress,
   trailing,
   testID,
@@ -150,7 +160,11 @@ function ProgramRow({
   icon: keyof typeof Ionicons.glyphMap;
   tone: 'weight' | 'volume';
   title: string;
-  meta: string;
+  /** Una palabra de estado: «Sem 3/5» o «Terminó». */
+  chip: string;
+  chipTone: 'neutral' | 'attention';
+  /** Lo que el chip no dice, para el lector de pantalla. */
+  detail: string;
   onPress: () => void;
   trailing?: ReactNode;
   testID: string;
@@ -159,7 +173,7 @@ function ProgramRow({
   return (
     <PressableScale
       accessibilityHint="Abre tu programa"
-      accessibilityLabel={`${title}. ${meta}`}
+      accessibilityLabel={`${title}. ${detail}`}
       haptic="selection"
       onPress={onPress}
       scaleTo={0.985}
@@ -167,9 +181,8 @@ function ProgramRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.smd,
-        minHeight: comfortableTouchTarget + spacing.md,
+        height: ROW_HEIGHT,
         paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
       }}
       testID={testID}
     >
@@ -177,21 +190,36 @@ function ProgramRow({
         style={{
           width: ICON_TILE,
           height: ICON_TILE,
-          borderRadius: radii.md,
+          borderRadius: radii.sm,
           borderCurve: 'continuous',
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: ink.tint,
         }}
       >
-        <Ionicons color={ink.ink} name={icon} size={iconSizes.md} />
+        <Ionicons color={ink.ink} name={icon} size={iconSizes.sm + 2} />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} strong variant="body">
-          {title}
-        </Text>
-        <Text numberOfLines={1} tone="muted" variant="caption">
-          {meta}
+      <Text numberOfLines={1} strong style={{ flex: 1 }} variant="body">
+        {title}
+      </Text>
+      <View
+        style={{
+          height: 24,
+          justifyContent: 'center',
+          paddingHorizontal: spacing.sm,
+          borderRadius: radii.full,
+          backgroundColor: colors.surfaceHighest,
+        }}
+      >
+        <Text
+          numberOfLines={1}
+          strong
+          style={chipTone === 'attention' ? { color: colors.warning } : undefined}
+          tabular
+          tone="secondary"
+          variant="caption"
+        >
+          {chip}
         </Text>
       </View>
       {trailing ?? <Ionicons color={colors.textMuted} name="chevron-forward" size={iconSizes.sm} />}
@@ -222,12 +250,12 @@ function RoundAction({
       accessibilityRole="button"
       disabled={loading}
       haptic="light"
-      hitSlop={spacing.xs}
+      hitSlop={spacing.sm}
       onPress={onPress}
       scaleTo={0.92}
       style={{
-        width: comfortableTouchTarget - spacing.xs,
-        height: comfortableTouchTarget - spacing.xs,
+        width: controlHeights.md - spacing.xs,
+        height: controlHeights.md - spacing.xs,
         borderRadius: radii.full,
         alignItems: 'center',
         justifyContent: 'center',

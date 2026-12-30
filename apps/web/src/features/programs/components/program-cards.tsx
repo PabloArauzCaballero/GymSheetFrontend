@@ -6,7 +6,8 @@ import { cardioService, programService } from '@/features/routines-v2/services';
 import { ProgramCard } from './program-card';
 
 /**
- * Las tarjetas de programa activo de Rutinas: fuerza arriba y cardio debajo.
+ * Los programas activos de Rutinas, en un solo panel de filas compactas: fuerza
+ * arriba y cardio debajo.
  * Si no hay ninguno (o la consulta falla) no pinta nada: el catálogo no depende de esto.
  */
 export function ProgramCards() {
@@ -20,7 +21,7 @@ export function ProgramCards() {
   const { fuerza, cardio } = active.data ?? { fuerza: null, cardio: null };
   if (!fuerza && !cardio) return null;
   return (
-    <section aria-label="Tus programas activos" className="grid gap-4 lg:grid-cols-2">
+    <section aria-label="Tus programas activos" className="panel grid divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
       {fuerza ? <ProgramCard program={fuerza} /> : null}
       {cardio ? (
         <ProgramCard cardioPlan={plans.data?.find((plan) => plan.id === cardioId) ?? null} program={cardio} />

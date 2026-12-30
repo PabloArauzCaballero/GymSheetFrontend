@@ -1,14 +1,15 @@
-import { Dumbbell, HeartPulse } from 'lucide-react';
+import { ChevronRight, Dumbbell, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
+import { isProgramFinished, shortWeekLabel } from '@gymsheet/hooks';
 import type { CardioPlan, Program } from '@gymsheet/types';
-import { Badge } from '@/shared/components/ui/badge';
-import { modeTierName, shieldLabel } from '@gymsheet/domain';
-import { hasMultiplier, modeLabel, multiplierLabel, nextMultiplierHint, programFraction, tierLabel, weekLabel } from '../labels';
+import { modeLabel, weekLabel } from '../labels';
 
 /**
- * El programa activo en lo alto de Rutinas (RF-14): qué es, en qué semana va,
- * cuánto lleva de la semana y, si tiene modo, el multiplicador siempre a la
- * vista. Es un enlace al progreso del programa.
+ * El programa activo en Rutinas como una fila de una línea (~56 px): icono 32 ·
+ * título · chip «Sem 3/5» o «Terminó» · chevron. Es un enlace al progreso del
+ * programa (o al cierre si ya terminó). El detalle que antes ocupaba una
+ * tarjeta entera —modo, semana completa, sesiones de la semana— sigue en la
+ * ficha del programa y, aquí, en el texto para lectores de pantalla.
  */
 export function ProgramCard({
   program,
@@ -17,61 +18,33 @@ export function ProgramCard({
   const isCardio = program.carril === 'CARDIO';
   const title = isCardio ? (cardioPlan?.nombre ?? 'Plan de cardio') : (program.rutinaNombre ?? 'Programa');
   const Icon = isCardio ? HeartPulse : Dumbbell;
-  const fraction = programFraction(program);
+  const over = !isCardio && isProgramFinished(program);
+  const chip = over ? 'Terminó' : shortWeekLabel(program);
   return (
     <Link
-      className="panel hover-lift grid gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--volt)]"
+      className="tap flex h-14 items-center gap-3 px-4 transition-colors duration-[var(--dur-2)] hover:bg-[var(--surface-high)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--volt)] motion-reduce:transition-none"
       data-testid={`program-card-${isCardio ? 'cardio' : 'fuerza'}`}
       href={`/programs/${program.id}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="data-label inline-flex items-center gap-2 text-[var(--text-muted)]">
-          <Icon aria-hidden className="size-4" />
-          {isCardio ? 'Plan de cardio' : 'Programa de pesas'}
-        </span>
-        <Badge latido={false} tone={program.modo === 'NONE' ? 'neutral' : 'success'}>
-          {modeLabel(program.modo)}
-        </Badge>
-        {program.esDescarga ? (
-          <Badge latido={false} tone="warning">
-            Descarga
-          </Badge>
-        ) : null}
-        {hasMultiplier(program) ? (
-          <span aria-label={`Multiplicador ${tierLabel(program)}`} className="ml-auto grid justify-items-end">
-            <span className="text-2xl font-semibold tracking-[-0.03em] text-[var(--accent-ink)]">
-              {multiplierLabel(program.multiplicador)}
-            </span>
-            <span className="text-xs font-semibold text-[var(--text-muted)]">{modeTierName(program)}</span>
-          </span>
-        ) : null}
-      </div>
-      <div className="grid gap-1">
-        <h2 className="text-xl font-semibold tracking-[-0.02em]">{title}</h2>
-        <p className="text-sm text-[var(--text-muted)]">
-          {weekLabel(program)} · {program.sesionesHechasSemana} de {program.sesionesPlanSemana}{' '}
-          {program.sesionesPlanSemana === 1 ? 'sesión' : 'sesiones'} esta semana
-        </p>
-      </div>
-      <div
-        aria-label={`Avance del programa: ${weekLabel(program)}`}
-        aria-valuemax={100}
-        aria-valuemin={0}
-        aria-valuenow={Math.round(fraction * 100)}
-        className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-high)]"
-        role="progressbar"
+      <span
+        aria-hidden
+        className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[var(--surface-highest)] text-[var(--text-muted)]"
       >
-        <div
-          className="h-full rounded-full bg-[var(--volt)] transition-[width] duration-[var(--dur-4)]"
-          style={{ width: `${Math.round(fraction * 100)}%` }}
-        />
-      </div>
-      {hasMultiplier(program) ? (
-        <p className="text-xs text-[var(--text-muted)]">
-          {nextMultiplierHint(program)}
-          {shieldLabel(program.escudos) ? ` ${shieldLabel(program.escudos)}: una semana floja no te baja.` : ''}
-        </p>
-      ) : null}
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{title}</span>
+      <span
+        className={`shrink-0 rounded-full bg-[var(--surface-highest)] px-2 py-0.5 text-xs font-semibold tabular-nums ${over ? 'text-[var(--warning)]' : 'text-[var(--text-muted)]'}`}
+      >
+        {chip}
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--text-muted)]" />
+      <span className="sr-only">
+        {isCardio ? 'Plan de cardio' : `Programa de pesas, ${modeLabel(program.modo)}`}.{' '}
+        {over ? 'Terminó, decide qué sigue.' : `${weekLabel(program)}.`}{' '}
+        {program.sesionesHechasSemana} de {program.sesionesPlanSemana}{' '}
+        {program.sesionesPlanSemana === 1 ? 'sesión' : 'sesiones'} esta semana.
+      </span>
     </Link>
   );
 }

@@ -163,6 +163,28 @@ export function weekLabel(program: Pick<Program, 'semanaActual' | 'semanasTotale
   return program.multiplicador > 1 ? `${week} · ${multiplierLabel(program.multiplicador)}` : week;
 }
 
+/** Chip de la fila compacta: «Sem 3/5» (o «Fuera de calendario» si no hay semana). */
+export function shortWeekLabel(program: Pick<Program, 'semanaActual' | 'semanasTotales'>): string {
+  return program.semanaActual ? `Sem ${program.semanaActual}/${program.semanasTotales}` : 'Fuera de calendario';
+}
+
+/**
+ * ¿El programa terminó? Cuentan las dos señales: el estado que dice el backend
+ * (`FINISHED`, lo que cierra el worker) y la fecha fin prevista de un programa
+ * que sigue `ACTIVE` (el worker puede ir atrasado). Un programa detenido o
+ * cerrado de otra forma no es «terminó»: ya no está activo. La fecha se lee en
+ * hora local, como la ve quien mira.
+ */
+export function isProgramFinished(
+  program: Pick<Program, 'estado' | 'fechaFinPrevista'>,
+  today: Date = new Date(),
+): boolean {
+  if (program.estado === 'FINISHED') return true;
+  if (program.estado !== 'ACTIVE') return false;
+  const end = new Date(`${program.fechaFinPrevista}T23:59:59`);
+  return today.getTime() > end.getTime();
+}
+
 /** «x1,4». */
 export function multiplierLabel(value: number): string {
   return `x${String(Math.round(value * 100) / 100).replace('.', ',')}`;
