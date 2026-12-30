@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { HeartPulse, Plus } from 'lucide-react';
+import { Ellipsis, HeartPulse, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { Section } from '@/shared/components/mobile/section';
-import { ButtonLink } from '@/shared/components/ui/button';
+import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { RoutineImportDialog } from '@/features/training/components/routine-import-dialog';
 import { DownloadProgressDialog } from '@/features/routine-progress-export/components/download-progress-dialog';
@@ -32,6 +33,7 @@ const TAB_LABELS: Record<CatalogTab, string> = {
  */
 export function RoutinesCatalogPage() {
   const router = useRouter();
+  const [moreOpen, setMoreOpen] = useState(false);
   const { state, searchText, setSearchText, update, clear } = useCatalogState();
   const assignments = useQuery({
     queryKey: ['routines', 'assignments', 'me'],
@@ -47,19 +49,35 @@ export function RoutinesCatalogPage() {
     <div className="mx-auto grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-none">
       <PageHeader
         actions={
-          // Cuatro acciones. En móvil una sola fila que se desliza (la principal,
-          // «Nueva rutina», va primero). En escritorio una sola fila alineada con el
-          // título y la principal al final; en tablet pueden pasar a dos filas.
+          // Cuatro acciones. En móvil solo «Nueva rutina» y «Más» (que despliega las otras
+          // tres bajo el título, sin quitar altura a la lista cuando está cerrado). Desde
+          // `sm` todo en una fila, con la principal al final.
           <div
-            className="nav-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto p-1 -m-1 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)] max-sm:[&>*]:!h-10 max-sm:[&>*]:!text-sm [&>*]:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible lg:flex-nowrap"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:justify-end lg:flex-nowrap"
             data-tutorial-id="routines:actions"
           >
-            <ButtonLink href="/cardio/new" variant="secondary">
-              <HeartPulse aria-hidden className="size-4" />
-              Plan de cardio
-            </ButtonLink>
-            <RoutineImportDialog />
-            <DownloadProgressDialog />
+            <div
+              className={`${moreOpen ? 'flex' : 'hidden'} min-w-0 max-w-full flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full sm:flex sm:justify-end lg:flex-nowrap [&>*]:shrink-0`}
+              id="routines-more-actions"
+            >
+              <ButtonLink href="/cardio/new" variant="secondary">
+                <HeartPulse aria-hidden className="size-4" />
+                Plan de cardio
+              </ButtonLink>
+              <RoutineImportDialog />
+              <DownloadProgressDialog />
+            </div>
+            <Button
+              aria-controls="routines-more-actions"
+              aria-expanded={moreOpen}
+              aria-label={moreOpen ? 'Ocultar acciones' : 'Más acciones'}
+              className="sm:hidden"
+              onClick={() => setMoreOpen((value) => !value)}
+              variant="secondary"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+              Más
+            </Button>
             <ButtonLink className="order-first shrink-0 sm:order-none" href="/routines/new" variant="primary">
               <Plus aria-hidden className="size-4" />
               Nueva rutina

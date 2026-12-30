@@ -73,7 +73,9 @@ export function toCatalogQuery(
     objetivo: filtered ? (state.objetivo ?? undefined) : undefined,
     diasPorSemana: filtered ? (state.diasPorSemana ?? undefined) : undefined,
     deMiGimnasio: filtered && state.deMiGimnasio ? true : undefined,
-    orden: filtered ? state.orden : undefined,
+    // Comunidad ordena como pida el usuario; las listas propias, siempre lo más reciente
+    // (igual que la web), para que el orden no dependa del valor por defecto del backend.
+    orden: filtered ? state.orden : scope === 'official' ? undefined : 'recientes',
     cursor: cursor ?? undefined,
   };
 }

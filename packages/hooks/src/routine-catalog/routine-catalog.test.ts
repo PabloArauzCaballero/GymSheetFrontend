@@ -59,6 +59,8 @@ describe('catálogo: consulta', () => {
     expect(official.objetivo).toBeUndefined();
     expect(official.orden).toBeUndefined();
     expect(toCatalogQuery('mine', state).diasPorSemana).toBeUndefined();
+    expect(toCatalogQuery('mine', state).orden).toBe('recientes');
+    expect(toCatalogQuery('shared', state).orden).toBe('recientes');
   });
   it('las pestañas son «Mis rutinas» y «Comunidad»', () => {
     expect(CATALOG_TABS.map((tab) => [tab.scope, tab.label])).toEqual([

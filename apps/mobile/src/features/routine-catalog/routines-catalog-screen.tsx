@@ -49,6 +49,11 @@ const EMPTY_COPY: Record<string, { title: string; message: string }> = {
     title: 'Ninguna rutina con estos filtros',
     message: 'Prueba con otro objetivo o quita algún filtro.',
   },
+  // Mis rutinas con texto en el buscador: sí hay rutinas, solo que ninguna coincide.
+  searching: {
+    title: 'Ninguna rutina coincide',
+    message: 'Prueba con otro nombre.',
+  },
   public: {
     title: 'Aún no hay rutinas de la comunidad',
     message: 'Cuando alguien publique una, la verás aquí.',
@@ -96,6 +101,8 @@ export function RoutinesCatalogScreen() {
   // oficiales REPP) y solo se filtra por texto; «Comunidad» es una sola con
   // todos los filtros. Cada pestaña pide lo suyo y nada más.
   const mineView = tab === 'mine';
+  const searching = mineView && debounced.trim().length > 0;
+  const emptyKey = searching ? 'searching' : tab === 'public' && hasActiveFilters(applied) ? 'filtered' : tab;
   const mineFilters = useMemo(() => ({ ...emptyCatalogFilters, q: debounced }), [debounced]);
   const publicList = useRoutineCatalog('public', applied, { enabled: !mineView });
   const mineList = useRoutineCatalog('mine', mineFilters, { enabled: mineView });
@@ -351,9 +358,10 @@ export function RoutinesCatalogScreen() {
       ) : cards.length === 0 ? (
         <EmptyState
           icon="albums-outline"
-          message={EMPTY_COPY[tab === 'public' && hasActiveFilters(applied) ? 'filtered' : tab]?.message ?? ''}
-          title={EMPTY_COPY[tab === 'public' && hasActiveFilters(applied) ? 'filtered' : tab]?.title ?? 'Sin rutinas'}
+          message={EMPTY_COPY[emptyKey]?.message ?? ''}
+          title={EMPTY_COPY[emptyKey]?.title ?? 'Sin rutinas'}
         >
+          {searching ? <Button label="Limpiar búsqueda" onPress={() => setSearch('')} variant="ghost" /> : null}
           {tab === 'public' && hasActiveFilters(applied) ? (
             <Button
               label="Limpiar filtros"
@@ -364,7 +372,7 @@ export function RoutinesCatalogScreen() {
               variant="ghost"
             />
           ) : null}
-          {tab === 'mine' ? (
+          {tab === 'mine' && !searching ? (
             <Button label="Crear rutina" onPress={() => router.push('/routines/new')} variant="secondary" />
           ) : null}
           {tab === 'public' && !hasActiveFilters(applied) ? (
