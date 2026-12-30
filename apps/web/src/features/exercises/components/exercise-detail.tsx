@@ -1,12 +1,13 @@
 'use client';
 
 import { exerciseOriginLabel, exerciseStatusLabel, exerciseTypeLabel } from '@/features/exercises/origin-labels';
-import { bodyPartLabelEs, exerciseGroupLabelEs, muscleLabelEs, selectExerciseVideo } from '@gymsheet/domain';
+import { bodyPartLabelEs, exerciseGroupLabelEs, muscleLabelEs, selectExerciseMediaCredits, selectExerciseVideo } from '@gymsheet/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Dumbbell, Heart, Pencil, Play, Target, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { confirm, notify } from '@/shared/notifications';
 import { exerciseService } from '@/features/exercises/services/exercise-service';
+import { ExerciseMediaCredits } from './exercise-media-credits';
 import { ExerciseMediaManager } from '@/features/exercises/components/exercise-media-manager';
 import { ExerciseSocial } from '@/features/exercises/components/exercise-social';
 import { ExerciseMuscles } from '@/features/anatomy/components/exercise-muscles';
@@ -23,7 +24,6 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/card';
 import { DomainImage } from '@/shared/components/media/domain-image';
-
 /**
  * Cuando la ficha se abre desde el asistente de rutinas, el botón fijo inferior
  * añade (o quita) el ejercicio del día que se está editando, y «Volver» regresa
@@ -183,6 +183,7 @@ export function ExerciseDetail({
               <Dumbbell className="size-14 text-[var(--text-disabled)]" />
             )}
           </div>
+          <ExerciseMediaCredits credits={selectExerciseMediaCredits(item.media)} />
           <div className="p-6 sm:p-8">
             <div className="flex flex-wrap gap-2">
               <Badge tone="success">{exerciseStatusLabel(item.estado)}</Badge>

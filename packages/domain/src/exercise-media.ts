@@ -184,3 +184,44 @@ export function selectExercisePoster(
   if (video?.poster) return { url: video.poster, altText: video.altText };
   return null;
 }
+
+/** Crédito que la ficha debe mostrar junto a la imagen cuando la licencia lo exige. */
+export interface ExerciseMediaCredit {
+  readonly text: string;
+  readonly license: string | null;
+  readonly licenseUrl: string | null;
+}
+
+export interface CreditableMedia {
+  readonly status: 'ACTIVE' | 'INACTIVE';
+  readonly attribution?: string | null;
+  readonly license?: string | null;
+  readonly metadata?: Record<string, unknown> | null;
+}
+
+/**
+ * La atribución de las láminas activas del ejercicio, solo si la licencia la
+ * exige (`metadata.attributionRequired === true`, que escribe el importador de
+ * láminas con licencia verificada). Dominio público y láminas propias no
+ * muestran nada. Sin duplicados: una entrega de CC BY trae varias láminas del
+ * mismo autor.
+ */
+export function selectExerciseMediaCredits(
+  media: readonly CreditableMedia[],
+): ExerciseMediaCredit[] {
+  const seen = new Set<string>();
+  const credits: ExerciseMediaCredit[] = [];
+  for (const item of media) {
+    if (item.status !== 'ACTIVE' || item.metadata?.attributionRequired !== true) continue;
+    const text = item.attribution?.trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    const url = item.metadata?.licenseUrl;
+    credits.push({
+      text,
+      license: item.license?.trim() || null,
+      licenseUrl: typeof url === 'string' && /^https:\/\//iu.test(url) ? url : null,
+    });
+  }
+  return credits;
+}

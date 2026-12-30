@@ -52,6 +52,8 @@ export function ExerciseBrowser(props: Readonly<ExerciseBrowserProps>) {
       bodyPart: bodyPart ?? undefined,
       targetMuscle: muscle ?? undefined,
       favoritos: onlyFavorites || undefined,
+      // E04: sin búsqueda, las que tienen imagen van primero; con búsqueda manda la relevancia.
+      orden: debouncedSearch ? undefined : ('catalogo' as const),
     }),
     [bodyPart, debouncedSearch, muscle, onlyFavorites, page, pick],
   );
@@ -157,6 +159,10 @@ export function ExerciseBrowser(props: Readonly<ExerciseBrowserProps>) {
         <ErrorPanel message={exercises.error.message} onRetry={() => exercises.refetch()} />
       ) : exercises.data?.items.length ? (
         <>
+          <p className="text-sm text-[var(--text-muted)]" data-testid="exercise-count">
+            {exercises.data.total.toLocaleString('es')}{' '}
+            {exercises.data.total === 1 ? 'ejercicio' : 'ejercicios'}
+          </p>
           {pick ? (
             <ul className="panel divide-y divide-[var(--border-subtle)] overflow-hidden">
               {exercises.data.items.map((exercise) => (
