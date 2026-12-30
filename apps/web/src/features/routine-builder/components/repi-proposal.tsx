@@ -188,7 +188,7 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
       ))}
       <div
         aria-label="Acciones de la propuesta"
-        className="sticky bottom-0 z-30 grid gap-2 rounded-t-[var(--radius-lg)] border border-b-0 border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 [padding-bottom:calc(0.75rem+env(safe-area-inset-bottom))]"
+        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 grid gap-2 rounded-[var(--radius-lg)] lg:bottom-0 lg:rounded-b-none lg:rounded-t-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 lg:border-b-0"
         data-testid="repi-actions"
         role="region"
       >
