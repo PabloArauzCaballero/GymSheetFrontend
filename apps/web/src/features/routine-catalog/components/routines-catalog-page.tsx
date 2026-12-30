@@ -44,18 +44,22 @@ export function RoutinesCatalogPage() {
   const pendingCount = invitations.data?.length ?? 0;
 
   return (
-    <div className="mx-auto grid w-full max-w-[560px] gap-5 sm:max-w-none">
+    <div className="mx-auto grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-none">
       <PageHeader
         actions={
-          // Four actions: capped so they wrap instead of pushing over the title.
-          <div className="flex flex-wrap gap-2 sm:max-w-[36rem] sm:justify-end" data-tutorial-id="routines:actions">
+          // Cuatro acciones. En móvil una sola fila que se desliza (la principal,
+          // «Nueva rutina», va primero): apiladas ocupaban tres filas de cabecera.
+          <div
+            className="nav-scroll flex min-w-0 max-w-full gap-2 overflow-x-auto [&>*]:shrink-0 sm:max-w-[36rem] sm:flex-wrap sm:justify-end sm:overflow-visible"
+            data-tutorial-id="routines:actions"
+          >
             <ButtonLink href="/cardio/new" variant="secondary">
               <HeartPulse aria-hidden className="size-4" />
               Plan de cardio
             </ButtonLink>
             <RoutineImportDialog />
             <DownloadProgressDialog />
-            <ButtonLink href="/routines/new" variant="primary">
+            <ButtonLink className="order-first shrink-0 sm:order-none" href="/routines/new" variant="primary">
               <Plus aria-hidden className="size-4" />
               Nueva rutina
             </ButtonLink>

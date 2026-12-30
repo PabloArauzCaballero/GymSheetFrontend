@@ -22,7 +22,7 @@ export function ProgramCard({
   const chip = over ? 'Terminó' : shortWeekLabel(program);
   return (
     <Link
-      className="tap flex h-14 items-center gap-3 px-4 transition-colors duration-[var(--dur-2)] hover:bg-[var(--surface-high)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--volt)] motion-reduce:transition-none"
+      className="tap flex h-14 min-w-0 items-center gap-3 px-4 transition-colors duration-[var(--dur-2)] hover:bg-[var(--surface-high)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--volt)] motion-reduce:transition-none"
       data-testid={`program-card-${isCardio ? 'cardio' : 'fuerza'}`}
       href={`/programs/${program.id}`}
     >

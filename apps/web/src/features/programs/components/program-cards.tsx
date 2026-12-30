@@ -21,7 +21,7 @@ export function ProgramCards() {
   const { fuerza, cardio } = active.data ?? { fuerza: null, cardio: null };
   if (!fuerza && !cardio) return null;
   return (
-    <section aria-label="Tus programas activos" className="panel grid divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
+    <section aria-label="Tus programas activos" className="panel grid grid-cols-[minmax(0,1fr)] divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
       {fuerza ? <ProgramCard program={fuerza} /> : null}
       {cardio ? (
         <ProgramCard cardioPlan={plans.data?.find((plan) => plan.id === cardioId) ?? null} program={cardio} />

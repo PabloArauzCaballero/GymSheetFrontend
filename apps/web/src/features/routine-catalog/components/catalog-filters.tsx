@@ -44,19 +44,20 @@ export function CatalogFilters({
     <section aria-label="Buscar y filtrar rutinas" className="grid gap-3">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
-          <Field label="Buscar rutinas">
-            <Input
-              onChange={(event) => onSearchText(event.target.value)}
-              placeholder="Nombre de la rutina"
-              type="search"
-              value={searchText}
-            />
-          </Field>
+          {/* Sin rótulo visible (la lupa y el marcador lo dicen): 40 de alto, como el botón de filtros. */}
+          <Input
+            aria-label="Buscar rutinas"
+            className="h-[var(--control-md)] text-[16px]"
+            onChange={(event) => onSearchText(event.target.value)}
+            placeholder="Buscar rutina"
+            type="search"
+            value={searchText}
+          />
         </div>
         {showAdvanced ? (
           <FilterButton
             aria-controls="catalog-advanced-filters"
-            className="mt-[1.65rem] sm:hidden"
+            className="sm:hidden"
             count={count}
             expanded={open}
             onClick={() => setOpen((current) => !current)}
