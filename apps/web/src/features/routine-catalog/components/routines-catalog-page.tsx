@@ -53,11 +53,25 @@ export function RoutinesCatalogPage() {
           // tres bajo el título, sin quitar altura a la lista cuando está cerrado). Desde
           // `sm` todo en una fila, con la principal al final.
           <div
-            className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:justify-end lg:flex-nowrap"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:flex-row-reverse sm:justify-start lg:flex-nowrap"
             data-tutorial-id="routines:actions"
           >
+            <ButtonLink className="shrink-0" href="/routines/new" variant="primary">
+              <Plus aria-hidden className="size-4" />
+              Nueva rutina
+            </ButtonLink>
+            <Button
+              aria-controls="routines-more-actions"
+              aria-expanded={moreOpen}
+              className="sm:hidden"
+              onClick={() => setMoreOpen((value) => !value)}
+              variant="secondary"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+              Más
+            </Button>
             <div
-              className={`${moreOpen ? 'flex' : 'hidden'} min-w-0 max-w-full flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full sm:flex sm:justify-end lg:flex-nowrap [&>*]:shrink-0`}
+              className={`${moreOpen ? 'flex' : 'hidden'} min-w-0 max-w-full basis-full flex-wrap items-center gap-2 sm:flex sm:basis-auto lg:flex-nowrap [&>*]:shrink-0`}
               id="routines-more-actions"
             >
               <ButtonLink href="/cardio/new" variant="secondary">
@@ -67,21 +81,6 @@ export function RoutinesCatalogPage() {
               <RoutineImportDialog />
               <DownloadProgressDialog />
             </div>
-            <Button
-              aria-controls="routines-more-actions"
-              aria-expanded={moreOpen}
-              aria-label={moreOpen ? 'Ocultar acciones' : 'Más acciones'}
-              className="sm:hidden"
-              onClick={() => setMoreOpen((value) => !value)}
-              variant="secondary"
-            >
-              <Ellipsis aria-hidden className="size-4" />
-              Más
-            </Button>
-            <ButtonLink className="order-first shrink-0 sm:order-none" href="/routines/new" variant="primary">
-              <Plus aria-hidden className="size-4" />
-              Nueva rutina
-            </ButtonLink>
           </div>
         }
         title="Rutinas"
