@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { PressableScale } from '@/components/motion';
-import { colors, comfortableTouchTarget, fontSizes, iconSizes, radii, spacing } from '@/theme';
+import { colors, controlHeights, fontSizes, iconSizes, radii, spacing } from '@/theme';
 
 /** Alto del buscador; el botón de filtros de al lado mide lo mismo. */
-export const SEARCH_HEIGHT = comfortableTouchTarget;
+export const SEARCH_HEIGHT = controlHeights.md;
 
 /**
  * Buscador del catálogo: un hueco relleno, sin contorno, con la lupa dentro y
@@ -24,8 +24,8 @@ export function SearchField({ value, onChangeText }: { value: string; onChangeTe
         alignItems: 'center',
         gap: spacing.sm,
         height: SEARCH_HEIGHT,
-        paddingHorizontal: spacing.md,
-        borderRadius: radii.lg,
+        paddingHorizontal: spacing.smd,
+        borderRadius: radii.md,
         borderCurve: 'continuous',
         borderWidth: 1,
         borderColor: focused ? colors.volt : colors.surfaceHigh,
