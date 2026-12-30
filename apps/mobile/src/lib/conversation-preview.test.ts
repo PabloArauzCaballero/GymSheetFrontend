@@ -44,7 +44,7 @@ test('an unknown server type falls back to plain text', () => {
 });
 
 test('an empty system chat says what it is instead of «sin mensajes»', () => {
-  assert.equal(conversationPreview({ lastMessage: null, lastMessageAt: null, systemKind: 'CORPORATE' }).text, 'Novedades y avisos de GymSheet.');
+  assert.equal(conversationPreview({ lastMessage: null, lastMessageAt: null, systemKind: 'CORPORATE' }).text, 'Novedades y avisos de REPP.');
 });
 
 test('an unknown system kind keeps the generic empty copy', () => {
