@@ -364,8 +364,11 @@ export function RoutinesCatalogScreen() {
               variant="ghost"
             />
           ) : null}
-          {tab === 'public' && !hasActiveFilters(applied) ? (
+          {tab === 'mine' ? (
             <Button label="Crear rutina" onPress={() => router.push('/routines/new')} variant="secondary" />
+          ) : null}
+          {tab === 'public' && !hasActiveFilters(applied) ? (
+            <Button label="Ir a Mis rutinas" onPress={() => setTab('mine')} variant="ghost" />
           ) : null}
         </EmptyState>
       ) : (

@@ -51,7 +51,7 @@ export function RoutinesCatalogPage() {
           // «Nueva rutina», va primero). En escritorio una sola fila alineada con el
           // título y la principal al final; en tablet pueden pasar a dos filas.
           <div
-            className="nav-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto [&>*]:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible lg:flex-nowrap"
+            className="nav-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto p-1 -m-1 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)] max-sm:[&>*]:!h-10 max-sm:[&>*]:!text-sm [&>*]:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible lg:flex-nowrap"
             data-tutorial-id="routines:actions"
           >
             <ButtonLink href="/cardio/new" variant="secondary">

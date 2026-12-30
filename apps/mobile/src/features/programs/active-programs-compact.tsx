@@ -18,7 +18,6 @@ import {
   iconSizes,
   metricColors,
   radii,
-  shadows,
   spacing,
 } from '@/theme';
 
@@ -39,7 +38,6 @@ export function ActiveProgramsCompact({ strength, cardio }: { strength: Program 
         borderRadius: radii.xl,
         borderCurve: 'continuous',
         backgroundColor: colors.surfaceLow,
-        boxShadow: shadows.e1,
         overflow: 'hidden',
       }}
       testID="active-programs"
@@ -73,7 +71,7 @@ function StrengthRow({ program }: { program: Program }) {
   const todayText = next?.esHoy ? dayLabel('Hoy', next.nombre) : null;
   const detail = over
     ? 'Terminó, decide qué sigue'
-    : [weekLabel(program), bonus ? `multiplicador ${bonus}` : null, program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(', ');
+    : [shortWeekLabel(program), bonus ? `multiplicador ${bonus}` : null, program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(', ');
   const canPlay = !over && Boolean(program.rutinaId) && Boolean(openSession || next?.esHoy);
 
   return (

@@ -6,8 +6,8 @@ import { hasMultiplier, modeLabel, multiplierLabel, nextMultiplierHint, weekLabe
 
 /**
  * El programa activo en Rutinas como una fila de una línea (~56 px): icono 32 ·
- * título · chip «Sem 3/5» o «Terminó» · chevron. Es un enlace al progreso del
- * programa (o al cierre si ya terminó). El detalle que antes ocupaba una
+ * título · chip «Sem 3/5» o «Terminó» · chevron. Es un enlace a la ficha del
+ * programa, que es también donde se cierra si ya terminó (CloseProgram). El detalle que antes ocupaba una
  * tarjeta entera —modo, semana completa, sesiones de la semana— sigue en la
  * ficha del programa y, aquí, en el texto para lectores de pantalla.
  */
@@ -36,6 +36,7 @@ export function ProgramCard({
       </span>
       <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{title}</span>
       <span
+        aria-hidden
         className={`shrink-0 rounded-full bg-[var(--surface-highest)] px-2 py-0.5 text-xs font-semibold tabular-nums ${over ? 'text-[var(--warning)]' : 'text-[var(--text-muted)]'}`}
       >
         {chip}
@@ -43,9 +44,10 @@ export function ProgramCard({
       <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--text-muted)]" />
       <span className="sr-only">
         {isCardio ? 'Plan de cardio' : `Programa de pesas, ${modeLabel(program.modo)}`}.{' '}
-        {over ? 'Terminó, decide qué sigue.' : `${weekLabel(program)}.`}{' '}
-        {program.sesionesHechasSemana} de {program.sesionesPlanSemana}{' '}
-        {program.sesionesPlanSemana === 1 ? 'sesión' : 'sesiones'} esta semana.
+        {over ? 'Terminó, decide qué sigue.' : `${weekLabel(program)}.`}
+        {over
+          ? ''
+          : ` ${program.sesionesHechasSemana} de ${program.sesionesPlanSemana} ${program.sesionesPlanSemana === 1 ? 'sesión' : 'sesiones'} esta semana.`}
         {bonus ? ` Multiplicador ${multiplierLabel(program.multiplicador)}. ${nextMultiplierHint(program)}` : ''}
       </span>
     </Link>
