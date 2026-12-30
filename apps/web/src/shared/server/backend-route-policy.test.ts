@@ -80,6 +80,7 @@ const allowedCases: Array<[string[], string]> = [
   [['me', 'progression', 'acknowledge'], '/me/progression/acknowledge'],
   [['me', 'progression', 'rules'], '/me/progression/rules'],
   [['exercises', 'equipment-suggestion'], '/exercises/equipment-suggestion'],
+  [['exercises', 'engine-pool'], '/exercises/engine-pool'],
   [['muscles'], '/muscles'],
   [['auth', 'socket-ticket'], '/auth/socket-ticket'],
   [['me', 'connections'], '/me/connections'],

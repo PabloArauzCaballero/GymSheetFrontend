@@ -51,6 +51,8 @@ const allowedPathPatterns = [
   /^\/exercises\/personal$/u,
   // Máquina que corresponde a un músculo, para el alta de ejercicio propio.
   /^\/exercises\/equipment-suggestion$/u,
+  // Pool curado del motor de rutinas de Repi (F3): lectura, con ETag.
+  /^\/exercises\/engine-pool$/u,
   new RegExp(`^/exercises/${resourceId}(/media)?$`, 'u'),
   /^\/export\/workout-history(\/csv|\/pdf)?$/u,
   // Progreso de rutinas: opciones del asistente y la descarga. La política sólo

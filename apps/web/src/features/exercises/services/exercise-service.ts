@@ -8,6 +8,7 @@ import type {
   Page,
 } from '@/shared/api/contracts';
 import {
+  enginePoolSchema,
   equipmentSchema,
   exerciseMediaSchema,
   exerciseSchema,
@@ -68,6 +69,8 @@ export const exerciseService = {
   get: (id: string) => apiRequest<Exercise>(`/exercises/${id}`, exerciseSchema),
   /** Zonas del cuerpo con sus músculos y cuántos ejercicios tiene cada uno. */
   taxonomy: () => apiRequest('/exercises/taxonomy', exerciseTaxonomySchema),
+  /** Pool curado del motor de rutinas de Repi: ejercicios con sus rasgos y el id del catálogo. */
+  enginePool: () => apiRequest('/exercises/engine-pool', enginePoolSchema),
   createPersonal: (input: ExerciseInput) =>
     apiRequest<Exercise>('/exercises/personal', exerciseSchema, { method: 'POST', body: input }),
   updatePersonal: (id: string, input: Partial<ExerciseInput>) =>

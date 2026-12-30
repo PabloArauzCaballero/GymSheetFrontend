@@ -68,6 +68,7 @@ const nextConfig: NextConfig = {
     '@gymsheet/api-client',
     '@gymsheet/domain',
     '@gymsheet/hooks',
+    '@gymsheet/routine-engine',
     '@gymsheet/notifications',
     '@gymsheet/auth',
     '@gymsheet/design-tokens',

@@ -13,6 +13,10 @@ name: 08 · Crear rutina — asistente por pasos
 - tapOn:
     id: 'routines-more'
 - tapOn: 'Crear rutina'
+# Con la bandera `repiBuilder` hay tres caminos: este flujo recorre «La armo yo».
+- tapOn:
+    id: 'start-manual'
+    optional: true
 - extendedWaitUntil:
     visible: 'Paso 1 de 6.*'
     timeout: 30000

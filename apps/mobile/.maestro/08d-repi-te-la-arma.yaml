@@ -1,0 +1,60 @@
+# Repi te la arma (F3, bandera `repiBuilder`): elección de camino, preguntas de
+# un toque, propuesta editable y paso a la revisión del asistente.
+#
+# Requiere `repiBuilder` y `routinesV2` encendidas (lo están en una build de
+# desarrollo) y el backend con `GET /exercises/engine-pool` (rama F3).
+appId: app.gymsheet.mobile
+name: 08d · Crear rutina — Repi te la arma
+---
+- runFlow: login.subflow.yaml
+- tapOn: 'Rutinas, tab.*'
+- runFlow: cerrar-tour.subflow.yaml
+- tapOn:
+    id: 'routines-more'
+- tapOn: 'Crear rutina'
+- assertVisible: 'Repi te la arma'
+- assertVisible: 'La armo yo.*'
+- assertVisible: 'Elegir plantilla.*'
+- takeScreenshot: F3_p01_elegir-camino_ios_oscuro
+- tapOn:
+    id: 'start-repi'
+# Preguntas de un toque; las que el perfil ya responde no salen.
+- tapOn:
+    id: 'goal-HIPERTROFIA'
+    optional: true
+- tapOn:
+    id: 'level-INTERMEDIATE'
+    optional: true
+- tapOn:
+    id: 'days-4'
+    optional: true
+- tapOn:
+    id: 'place-gym'
+    optional: true
+- tapOn:
+    id: 'limits-done'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Aceptar rutina'
+    timeout: 30000
+- takeScreenshot: F3_p02_propuesta_ios_oscuro
+# Por qué: un chip abre la explicación en español.
+- tapOn:
+    id: 'why-R5'
+- assertVisible: '.*tirón.*'
+# Series ±, Quitar con Deshacer.
+- tapOn:
+    id: 'remove-0-0'
+- assertVisible: 'Quitaste.*'
+- tapOn:
+    id: 'undo-remove'
+- assertNotVisible: 'Quitaste.*'
+# Otra opción cambia la propuesta; Aceptar abre la revisión (paso 5 de 5).
+- tapOn:
+    id: 'repi-another'
+- tapOn:
+    id: 'repi-accept'
+- extendedWaitUntil:
+    visible: 'Paso 5 de .*'
+    timeout: 30000
+- takeScreenshot: F3_p03_revision_ios_oscuro
