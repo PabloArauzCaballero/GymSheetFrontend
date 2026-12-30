@@ -84,6 +84,12 @@ export type OnboardingState = {
   currentStep: number;
   completedSteps: number[];
   version: number;
+  /** Datos opcionales para Repi (F3); ausentes en un backend anterior. */
+  sessionMinutes?: number | null;
+  limitations?: string[] | null;
+  focusMuscles?: string[] | null;
+  sport?: string | null;
+  daysAvailable?: number[] | null;
   primaryGoal: FitnessGoal | null;
   experienceLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null;
   weeklyFrequency: number | null;
