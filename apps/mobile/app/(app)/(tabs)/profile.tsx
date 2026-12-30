@@ -22,6 +22,7 @@ import { WeightIncrementPreference } from '@/components/weight-increment-prefere
 import { completionMessage, profileCompletion } from '@/features/profile-hero/profile-completion';
 import { HeroStats, ProfileHero, plural } from '@/features/profile-hero/profile-hero';
 import { VerificationCta } from '@/features/verification/verification-cta';
+import { RepiCompactCard } from '@/features/nudge/repi-card';
 import { MyGymNavRow } from '@/features/affiliations/my-gym-nav-row';
 import { SubscriptionsNavRow } from '@/features/subscriptions/subscriptions-nav-row';
 import { VerificationStatusRow } from '@/features/verification/verification-status-row';
@@ -217,6 +218,9 @@ export default function ProfileScreen() {
           ) : null}
         </ProfileHero>
       </TourTarget>
+
+      {/* Repi: el aviso de entreno vive aquí, en una fila (ya no manda en Rutinas). */}
+      <RepiCompactCard />
 
       {/* Empujón para completar el perfil, solo con lo que ya se sabe. */}
       {completionText ? (
