@@ -9,7 +9,9 @@ import { SkeletonCardGrid, SkeletonScreen } from '@/shared/components/feedback/s
 import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { routineV2Keys } from '@/features/routines-v2/keys';
 import { catalogService } from '@/features/routines-v2/services';
-import { activeFilterCount, toCatalogQuery, type CatalogState } from '../catalog-state';
+import { buildMineSections } from '@gymsheet/hooks';
+import type { RoutineCard as RoutineCardData, RoutineCatalogQuery } from '@gymsheet/types';
+import { activeFilterCount, toCatalogQuery, toMineQueries, type CatalogState } from '../catalog-state';
 import { InvitationCard } from './invitation-card';
 import { RoutineCard } from './routine-card';
 
@@ -20,27 +22,30 @@ function emptyCopy(state: CatalogState, filtered: boolean) {
       description: 'Prueba con otra búsqueda o quita algún filtro para ver más resultados.',
     };
   }
-  if (state.tab === 'publicas') {
+  if (state.tab === 'comunidad') {
     return {
-      title: 'Aún no hay rutinas públicas',
+      title: 'Aún no hay rutinas de la comunidad',
       description: 'Cuando alguien publique una rutina aparecerá aquí para que la copies.',
     };
   }
-  if (state.tab === 'repp') {
-    return {
-      title: 'Todavía no hay recomendadas',
-      description: 'El equipo de REPP publicará aquí sus rutinas oficiales.',
-    };
-  }
-  return state.sub === 'compartidas'
-    ? {
-        title: 'Nadie te ha compartido una rutina',
-        description: 'Cuando alguien te invite a una rutina privada la verás aquí para aceptarla.',
-      }
-    : {
-        title: 'No has creado rutinas',
-        description: 'Crea tu primera rutina por pasos y la tendrás aquí.',
-      };
+  return {
+    title: 'Aún no tienes rutinas',
+    description: 'Crea tu primera rutina por pasos, guarda una de la comunidad o espera la de tu entrenador.',
+  };
+}
+
+type Query = Omit<RoutineCatalogQuery, 'cursor'>;
+
+/** Una consulta paginada por cursor; `enabled` apaga las que la pestaña no usa. */
+function useScopeList(query: Query, enabled: boolean) {
+  return useInfiniteQuery({
+    enabled,
+    queryKey: routineV2Keys.catalog(query),
+    queryFn: ({ pageParam }) =>
+      catalogService.list({ ...query, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.siguienteCursor ?? undefined,
+  });
 }
 
 /** La lista de una pestaña: carga, error, vacío y «Cargar más» por cursor. */
@@ -48,14 +53,24 @@ export function CatalogList({
   state,
   onClearFilters,
 }: Readonly<{ state: CatalogState; onClearFilters: () => void }>) {
-  const query = toCatalogQuery(state);
-  const list = useInfiniteQuery({
-    queryKey: routineV2Keys.catalog(query),
-    queryFn: ({ pageParam }) =>
-      catalogService.list({ ...query, ...(pageParam ? { cursor: pageParam } : {}) }),
-    initialPageParam: '',
-    getNextPageParam: (page) => page.siguienteCursor ?? undefined,
-  });
+  const mineView = state.tab === 'mias';
+  const mineQueries = toMineQueries(state);
+  const community = useScopeList(toCatalogQuery(state), !mineView);
+  const mine = useScopeList(mineQueries.mine, mineView);
+  const shared = useScopeList(mineQueries.shared, mineView);
+  const official = useScopeList(mineQueries.official, mineView);
+  const lists = mineView ? [mine, shared, official] : [community];
+  const list = {
+    isPending: lists.some((item) => item.isPending),
+    isError: lists.some((item) => item.isError),
+    error: lists.find((item) => item.isError)?.error ?? null,
+    data: lists.some((item) => item.data) ? true : undefined,
+    fetchStatus: lists.some((item) => item.fetchStatus === 'paused') ? ('paused' as const) : ('idle' as const),
+    hasNextPage: lists.some((item) => item.hasNextPage),
+    isFetchingNextPage: lists.some((item) => item.isFetchingNextPage),
+    refetch: () => Promise.all(lists.map((item) => item.refetch())),
+    fetchNextPage: () => lists.find((item) => item.hasNextPage)?.fetchNextPage(),
+  };
   // Sin red React Query pausa la petición en vez de fallarla, y con la caché fresca ni
   // siquiera la intenta: el estado de la conexión se lee aparte y se dice con claridad.
   const online = useSyncExternalStore(
@@ -81,17 +96,20 @@ export function CatalogList({
     );
   }
   if (list.isError && !list.data) {
-    return <ErrorPanel message={list.error.message} onRetry={() => void list.refetch()} />;
+    return <ErrorPanel message={list.error?.message ?? 'No se pudieron cargar las rutinas.'} onRetry={() => void list.refetch()} />;
   }
 
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
-  // Las invitaciones sin aceptar van primero: son lo que espera una respuesta.
-  const pending = items.filter((item) => item.invitacion?.estado === 'PENDING');
-  const rest = items.filter((item) => item.invitacion?.estado !== 'PENDING');
+  const cardsOf = (item: typeof community): RoutineCardData[] => item.data?.pages.flatMap((page) => page.items) ?? [];
+  // «Mis rutinas»: invitaciones sin aceptar primero (esperan respuesta), lo
+  // tuyo después y las oficiales REPP al final bajo su rótulo.
+  const sections = mineView
+    ? buildMineSections({ mine: cardsOf(mine), shared: cardsOf(shared), official: cardsOf(official) })
+    : [{ key: 'community' as const, title: null, cards: cardsOf(community) }];
+  const items = sections.flatMap((section) => section.cards);
   const filtered = activeFilterCount(state) > 0;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       {offline && !list.isPending ? (
         <div
           className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm text-[var(--warning-text)]"
@@ -119,7 +137,7 @@ export function CatalogList({
               <Button onClick={onClearFilters} variant="secondary">
                 Limpiar filtros
               </Button>
-            ) : state.tab === 'mias' && state.sub === 'creadas' ? (
+            ) : mineView ? (
               <ButtonLink href="/routines/new" variant="primary">
                 Crear rutina
               </ButtonLink>
@@ -130,21 +148,24 @@ export function CatalogList({
           title={emptyCopy(state, filtered).title}
         />
       ) : (
-        <ul
-          aria-label="Rutinas"
-          className="stagger grid list-none gap-8 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3"
-          data-testid="routine-list"
-        >
-          {[...pending, ...rest].map((routine) => (
-            <li key={routine.id}>
-              {routine.invitacion?.estado === 'PENDING' ? (
-                <InvitationCard routine={routine} />
-              ) : (
-                <RoutineCard routine={routine} showVisibility={state.tab === 'mias'} />
-              )}
-            </li>
+        <div className="grid gap-6" data-testid="routine-list">
+          {sections.map((section) => (
+            <section aria-label={section.title ?? 'Rutinas'} className="grid gap-3" key={section.key}>
+              {section.title ? <h2 className="t-subhead text-[var(--text-muted)]">{section.title}</h2> : null}
+              <ul className="stagger grid list-none gap-6 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+                {section.cards.map((routine) => (
+                  <li key={routine.id}>
+                    {section.key === 'invitations' ? (
+                      <InvitationCard routine={routine} />
+                    ) : (
+                      <RoutineCard routine={routine} showVisibility={mineView} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {list.hasNextPage ? (
         <div className="flex justify-center">

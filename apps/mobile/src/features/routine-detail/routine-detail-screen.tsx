@@ -129,7 +129,7 @@ export function RoutineDetailScreen() {
         {pendingShare ? (
           <EmptyState
             icon="mail-unread-outline"
-            message="Acepta la invitación desde Rutinas › Privadas › Compartidas conmigo para ver los ejercicios."
+            message="Acepta la invitación desde Rutinas › Mis rutinas para ver los ejercicios."
             title="Aún no aceptaste esta rutina"
           >
             <Button label="Ir a mis invitaciones" onPress={() => router.replace('/routines')} />

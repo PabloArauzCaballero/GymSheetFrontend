@@ -1,10 +1,10 @@
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import type { RoutineCard, RoutineRecommendation } from '@gymsheet/types';
-import { toCatalogQuery, type CatalogFilterState, type CatalogTab } from '@gymsheet/hooks';
+import type { RoutineCard, RoutineCatalogScope, RoutineRecommendation } from '@gymsheet/types';
+import { toCatalogQuery, type CatalogFilterState } from '@gymsheet/hooks';
 import { routineCatalogService } from '@/api/services';
 
 /** Claves del catálogo: invalidar `['routines', 'catalog']` refresca todas las pestañas. */
-export const catalogKey = (tab: CatalogTab, filters: CatalogFilterState) =>
+export const catalogKey = (tab: RoutineCatalogScope, filters: CatalogFilterState) =>
   ['routines', 'catalog', tab, filters] as const;
 
 /**
@@ -13,7 +13,7 @@ export const catalogKey = (tab: CatalogTab, filters: CatalogFilterState) =>
  * pide nada de nuevo mientras los datos estén frescos.
  */
 export function useRoutineCatalog(
-  tab: CatalogTab,
+  tab: RoutineCatalogScope,
   filters: CatalogFilterState,
   { enabled = true }: { enabled?: boolean } = {},
 ) {

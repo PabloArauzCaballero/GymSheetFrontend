@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cardioModalityLabels } from '@gymsheet/hooks';
 import { useRouter } from 'expo-router';
@@ -6,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import {
   activeFilterCount,
+  buildMineSections,
   emptyCatalogFilters,
   hasActiveFilters,
   initialCatalogFilters,
-  isPendingInvitation,
   type CatalogFilterState,
   type CatalogTab,
 } from '@gymsheet/hooks';
@@ -20,14 +19,14 @@ import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { FilterChip } from '@/components/filter-chip';
 import { ScrollScreen, ScreenHeader, Section } from '@/components/layout';
-import { RepiCard } from '@/features/nudge/repi-card';
-import { BadgePop, EnterUp, PressableScale } from '@/components/motion';
+import { FilterButton } from '@/components/filter-button';
+import { EnterUp } from '@/components/motion';
 import { Text as AppText } from '@/components/text';
 import { TourTarget, useScreenTour } from '@/components/tour';
 import { useTourStore } from '@/state/tour-store';
 import { routes } from '@/lib/routes';
 import { Button } from '@/components/ui';
-import { SEARCH_HEIGHT, SearchField } from '@/features/routine-catalog/search-field';
+import { SearchField } from '@/features/routine-catalog/search-field';
 import { WeekDaySheet, WeekPlan, type WeekSession } from '@/components/week-plan';
 import { useActivePrograms } from '@/features/programs/use-active-programs';
 import { ActiveProgramsCompact } from '@/features/programs/active-programs-compact';
@@ -39,7 +38,7 @@ import { RoutineCardSkeleton, RoutineCardView } from '@/features/routine-catalog
 import { useRoutineCatalog } from '@/features/routine-catalog/use-routine-catalog';
 import { DownloadProgressWizardModal } from '@/features/routine-catalog/download-progress-wizard-modal';
 import { GOAL_LABEL } from '@/lib/format';
-import { colors, fontSizes, iconSizes, radii, spacing } from '@/theme';
+import { colors, fontSizes, spacing } from '@/theme';
 
 /** Una sesión de «Tu semana» con su destino: la hoja del día la abre al elegirla. */
 type PickableSession = WeekSession & { open: () => void };
@@ -50,13 +49,13 @@ const EMPTY_COPY: Record<string, { title: string; message: string }> = {
     title: 'Ninguna rutina con estos filtros',
     message: 'Prueba con otro objetivo o quita algún filtro.',
   },
-  all: {
-    title: 'Aún no hay rutinas',
-    message: 'Crea la tuya o pídesela a tu entrenador.',
+  public: {
+    title: 'Aún no hay rutinas de la comunidad',
+    message: 'Cuando alguien publique una, la verás aquí.',
   },
-  shared: {
-    title: 'Aún no hay rutinas compartidas',
-    message: 'Aquí verás las rutinas del equipo REPP y las que te compartan.',
+  mine: {
+    title: 'Aún no tienes rutinas',
+    message: 'Crea la tuya, guarda una de la comunidad o pídesela a tu entrenador.',
   },
 };
 
@@ -64,7 +63,7 @@ const EMPTY_COPY: Record<string, { title: string; message: string }> = {
 export function RoutinesCatalogScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<CatalogTab>('all');
+  const [tab, setTab] = useState<CatalogTab>('mine');
   const [filters, setFiltersState] = useState<CatalogFilterState>(emptyCatalogFilters);
   // El objetivo del perfil precarga el filtro (C7) una sola vez y solo si la
   // persona no ha tocado los filtros: nunca se pisa una elección suya.
@@ -93,11 +92,16 @@ export function RoutinesCatalogScreen() {
     if (profileGoal && !touched.current) setFiltersState(initialCatalogFilters(profileGoal));
   }, [profileGoal]);
 
-  const own = useRoutineCatalog(tab, applied);
-  // «Compartidas» reúne las del equipo REPP (primero, con su sello) y las que
-  // te enviaron: REPP dejó de ser pestaña propia (2026-10-15).
-  const official = useRoutineCatalog('official', applied, { enabled: tab === 'shared' });
-  const withOfficial = tab === 'shared';
+  // «Mis rutinas» junta tres consultas (lo creado, lo compartido conmigo y las
+  // oficiales REPP) y solo se filtra por texto; «Comunidad» es una sola con
+  // todos los filtros. Cada pestaña pide lo suyo y nada más.
+  const mineView = tab === 'mine';
+  const mineFilters = useMemo(() => ({ ...emptyCatalogFilters, q: debounced }), [debounced]);
+  const publicList = useRoutineCatalog('public', applied, { enabled: !mineView });
+  const mineList = useRoutineCatalog('mine', mineFilters, { enabled: mineView });
+  const sharedList = useRoutineCatalog('shared', mineFilters, { enabled: mineView });
+  const officialList = useRoutineCatalog('official', mineFilters, { enabled: mineView });
+  const lists = mineView ? [mineList, sharedList, officialList] : [publicList];
   const assignments = useQuery({
     queryKey: ['routines', 'assignments', 'me'],
     queryFn: () => routineService.myAssignments(),
@@ -110,8 +114,7 @@ export function RoutinesCatalogScreen() {
   const programs = useActivePrograms();
   const pull = usePullRefresh(() =>
     Promise.all([
-      own.refetch(),
-      withOfficial ? official.refetch() : Promise.resolve(),
+      ...lists.map((list) => list.refetch()),
       assignments.refetch(),
       invitations.refetch(),
       queryClient.invalidateQueries({ queryKey: ['programs'] }),
@@ -236,28 +239,28 @@ export function RoutinesCatalogScreen() {
       onPress: () => openTour('routines'),
     },
   ];
-  const officialCards = withOfficial ? (official.data?.pages.flatMap((page) => page.items) ?? []) : [];
-  const ownCards = own.data?.pages.flatMap((page) => page.items) ?? [];
-  const seen = new Set(officialCards.map((card) => card.id));
-  const cards = [...officialCards, ...ownCards.filter((card) => !seen.has(card.id))];
-  // Una sola vista de las dos consultas: se pagina primero REPP y luego lo tuyo.
+  const pagesOf = (list: typeof publicList) => list.data?.pages.flatMap((page) => page.items) ?? [];
+  const sections = mineView
+    ? buildMineSections({ mine: pagesOf(mineList), shared: pagesOf(sharedList), official: pagesOf(officialList) })
+    : [{ key: 'public' as const, title: null, cards: pagesOf(publicList) }];
+  const cards = sections.flatMap((section) => section.cards);
+  // Una sola vista de las consultas de la pestaña.
+  const nextList = lists.find((list) => list.hasNextPage);
   const catalog = {
-    data: own.data || (withOfficial && official.data) ? true : undefined,
-    isPending: own.isPending || (withOfficial && official.isPending),
-    isError: own.isError || (withOfficial && official.isError),
-    error: own.error ?? (withOfficial ? official.error : null),
-    hasNextPage: own.hasNextPage || (withOfficial && official.hasNextPage),
-    isFetchingNextPage: own.isFetchingNextPage || official.isFetchingNextPage,
-    refetch: () => Promise.all([own.refetch(), withOfficial ? official.refetch() : null]),
-    fetchNextPage: () =>
-      withOfficial && official.hasNextPage ? official.fetchNextPage() : own.fetchNextPage(),
+    data: lists.some((list) => list.data) ? true : undefined,
+    isPending: lists.some((list) => list.isPending),
+    isError: lists.some((list) => list.isError),
+    error: lists.find((list) => list.isError)?.error ?? null,
+    hasNextPage: Boolean(nextList),
+    isFetchingNextPage: lists.some((list) => list.isFetchingNextPage),
+    refetch: () => Promise.all(lists.map((list) => list.refetch())),
+    fetchNextPage: () => nextList?.fetchNextPage(),
   };
-  const pendingCards = cards.filter(isPendingInvitation);
-  const regularCards = cards.filter((card) => !isPendingInvitation(card));
   const count = activeFilterCount(filters);
 
   return (
     <ScrollScreen
+      gap={spacing.mdl}
       onRefresh={pull.onRefresh}
       refreshing={pull.refreshing}
     >
@@ -274,8 +277,6 @@ export function RoutinesCatalogScreen() {
         title="Rutinas"
       />
       <MoreSheet actions={menu} onClose={() => setMenuOpen(false)} title="Rutinas" visible={menuOpen} />
-      {/* Repi: qué toca hoy (y si un match espera). Inicio ya no es pestaña: aquí es donde se ve. */}
-      <RepiCard here="routines" />
       <DownloadProgressWizardModal
         onClose={() => setDownloadWizardOpen(false)}
         visible={downloadWizardOpen}
@@ -313,54 +314,10 @@ export function RoutinesCatalogScreen() {
           }}
         >
           <SearchField onChangeText={setSearch} value={search} />
-          {tab === 'all' ? (
-            <PressableScale
-              accessibilityLabel={count > 0 ? `Filtros, ${count} aplicados` : 'Filtros'}
-              haptic="selection"
-              onPress={() => setSheet(true)}
-              scaleTo={0.94}
-              style={{
-                width: SEARCH_HEIGHT,
-                height: SEARCH_HEIGHT,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radii.lg,
-                borderCurve: 'continuous',
-                backgroundColor: count > 0 ? colors.text : colors.surfaceHigh,
-              }}
-              testID="open-filters"
-            >
-              <Ionicons
-                color={count > 0 ? colors.background : colors.text}
-                name="options-outline"
-                size={iconSizes.md}
-              />
-              {count > 0 ? (
-                <BadgePop
-                  style={{
-                    position: 'absolute',
-                    top: -spacing.xs,
-                    right: -spacing.xs,
-                    minWidth: 20,
-                    height: 20,
-                    paddingHorizontal: spacing.xs,
-                    borderRadius: radii.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: colors.volt,
-                  }}
-                  value={count}
-                >
-                  <AppText strong tabular tone="onAccent" variant="caption">
-                    {count}
-                  </AppText>
-                </BadgePop>
-              ) : null}
-            </PressableScale>
-          ) : null}
+          {tab === 'public' ? <FilterButton count={count} onPress={() => setSheet(true)} /> : null}
         </View>
 
-        {tab === 'all' && filters.objetivo ? (
+        {tab === 'public' && filters.objetivo ? (
           <View style={{ flexDirection: 'row' }} testID="goal-chips">
             <FilterChip
               accessibilityLabel={`Quitar el filtro ${GOAL_LABEL[filters.objetivo]}`}
@@ -394,10 +351,10 @@ export function RoutinesCatalogScreen() {
       ) : cards.length === 0 ? (
         <EmptyState
           icon="albums-outline"
-          message={EMPTY_COPY[tab === 'all' && hasActiveFilters(applied) ? 'filtered' : tab]?.message ?? ''}
-          title={EMPTY_COPY[tab === 'all' && hasActiveFilters(applied) ? 'filtered' : tab]?.title ?? 'Sin rutinas'}
+          message={EMPTY_COPY[tab === 'public' && hasActiveFilters(applied) ? 'filtered' : tab]?.message ?? ''}
+          title={EMPTY_COPY[tab === 'public' && hasActiveFilters(applied) ? 'filtered' : tab]?.title ?? 'Sin rutinas'}
         >
-          {tab === 'all' && hasActiveFilters(applied) ? (
+          {tab === 'public' && hasActiveFilters(applied) ? (
             <Button
               label="Limpiar filtros"
               onPress={() => {
@@ -407,12 +364,12 @@ export function RoutinesCatalogScreen() {
               variant="ghost"
             />
           ) : null}
-          {tab === 'all' && !hasActiveFilters(applied) ? (
+          {tab === 'public' && !hasActiveFilters(applied) ? (
             <Button label="Crear rutina" onPress={() => router.push('/routines/new')} variant="secondary" />
           ) : null}
         </EmptyState>
       ) : (
-        <View style={{ gap: spacing.xl }}>
+        <View style={{ gap: spacing.lg }}>
           {catalog.isError ? (
             <Text
               accessibilityRole="alert"
@@ -422,15 +379,25 @@ export function RoutinesCatalogScreen() {
               Sin conexión. Mostramos lo último que cargó.
             </Text>
           ) : null}
-          {pendingCards.map((card) => (
-            <InvitationCard card={card} key={card.id} onAccepted={open} />
-          ))}
-          {regularCards.map((card, index) => (
-            // Entrada en cascada, una vez y solo las primeras: guía el ojo
-            // hacia abajo cuando llega la lista; las de «Ver más» ya no esperan.
-            <EnterUp index={index} key={card.id}>
-              <RoutineCardView card={card} />
-            </EnterUp>
+          {sections.map((section) => (
+            <View key={section.key} style={{ gap: spacing.md }}>
+              {section.title ? (
+                <AppText accessibilityRole="header" tone="secondary" variant="subhead">
+                  {section.title}
+                </AppText>
+              ) : null}
+              {section.cards.map((card, index) =>
+                section.key === 'invitations' ? (
+                  <InvitationCard card={card} key={card.id} onAccepted={open} />
+                ) : (
+                  // Entrada en cascada, una vez y solo las primeras: guía el ojo
+                  // hacia abajo cuando llega la lista; las de «Ver más» ya no esperan.
+                  <EnterUp index={index} key={card.id}>
+                    <RoutineCardView card={card} />
+                  </EnterUp>
+                ),
+              )}
+            </View>
           ))}
           {catalog.hasNextPage ? (
             <Button

@@ -7,18 +7,20 @@ import {
 } from '@gymsheet/types';
 
 /**
- * El estado del catálogo vive en la URL (`?tab=mias&sub=compartidas&q=…`): se
- * puede compartir, el botón Atrás de la ficha vuelve a la misma vista y no hace
+ * El estado del catálogo vive en la URL (`?tab=comunidad&q=…`): se puede
+ * compartir, el botón Atrás de la ficha vuelve a la misma vista y no hace
  * falta guardar nada en el navegador.
+ *
+ * Dos pestañas por intención, las mismas que el móvil: «Mis rutinas» (lo que
+ * creé, lo que me compartieron y las oficiales REPP como sección) y
+ * «Comunidad» (lo público). Los enlaces viejos siguen valiendo: `publicas`
+ * abre Comunidad; `repp` y `mias&sub=…` abren Mis rutinas.
  */
-export const catalogTabs = ['publicas', 'repp', 'mias'] as const;
+export const catalogTabs = ['mias', 'comunidad'] as const;
 export type CatalogTab = (typeof catalogTabs)[number];
-export const mineSubTabs = ['creadas', 'compartidas'] as const;
-export type MineSub = (typeof mineSubTabs)[number];
 
 export type CatalogState = {
   tab: CatalogTab;
-  sub: MineSub;
   q: string;
   objetivo: TrainingGoal | null;
   dias: number | null;
@@ -29,14 +31,16 @@ export type CatalogState = {
 export const DEFAULT_ORDER: RoutineCatalogOrder = 'populares';
 
 export const defaultCatalogState: CatalogState = {
-  tab: 'publicas',
-  sub: 'creadas',
+  tab: 'mias',
   q: '',
   objetivo: null,
   dias: null,
   gym: false,
   orden: DEFAULT_ORDER,
 };
+
+/** Nombres de pestaña de antes de «Mis rutinas / Comunidad». */
+const LEGACY_TABS: Record<string, CatalogTab> = { publicas: 'comunidad', repp: 'mias' };
 
 type Params = { get(name: string): string | null };
 
@@ -47,8 +51,7 @@ function pick<T extends string>(value: string | null, allowed: readonly T[]): T 
 export function parseCatalogState(params: Params): CatalogState {
   const dias = Number(params.get('dias'));
   return {
-    tab: pick(params.get('tab'), catalogTabs) ?? defaultCatalogState.tab,
-    sub: pick(params.get('sub'), mineSubTabs) ?? defaultCatalogState.sub,
+    tab: pick(params.get('tab'), catalogTabs) ?? LEGACY_TABS[params.get('tab') ?? ''] ?? defaultCatalogState.tab,
     q: (params.get('q') ?? '').slice(0, 80),
     objetivo: pick(params.get('objetivo'), trainingGoals),
     dias: Number.isInteger(dias) && dias >= 1 && dias <= 7 ? dias : null,
@@ -61,7 +64,6 @@ export function parseCatalogState(params: Params): CatalogState {
 export function catalogSearch(state: CatalogState): string {
   const params = new URLSearchParams();
   if (state.tab !== defaultCatalogState.tab) params.set('tab', state.tab);
-  if (state.tab === 'mias' && state.sub !== defaultCatalogState.sub) params.set('sub', state.sub);
   if (state.q.trim()) params.set('q', state.q.trim());
   if (state.objetivo) params.set('objetivo', state.objetivo);
   if (state.dias) params.set('dias', String(state.dias));
@@ -70,29 +72,45 @@ export function catalogSearch(state: CatalogState): string {
   return params.toString();
 }
 
-/** Qué le pedimos al servidor para esta pestaña. */
+/** Qué le pedimos al servidor en «Comunidad»: todo lo público, con filtros y orden. */
 export function toCatalogQuery(state: CatalogState): Omit<RoutineCatalogQuery, 'cursor'> {
-  const scope = state.tab === 'publicas' ? 'public' : state.tab === 'repp' ? 'official' : state.sub === 'compartidas' ? 'shared' : 'mine';
-  const publicTab = state.tab === 'publicas';
   return {
-    scope,
+    scope: 'public',
     ...(state.q.trim() ? { q: state.q.trim() } : {}),
     ...(state.objetivo ? { objetivo: state.objetivo } : {}),
     ...(state.dias ? { diasPorSemana: state.dias } : {}),
-    // «De mi gimnasio» solo tiene sentido entre las públicas.
-    ...(publicTab && state.gym ? { deMiGimnasio: true } : {}),
-    orden: publicTab ? state.orden : 'recientes',
+    ...(state.gym ? { deMiGimnasio: true } : {}),
+    orden: state.orden,
     limit: 12,
   };
 }
 
-/** Cuántos filtros están puestos (el buscador cuenta). El orden no es un filtro. */
+/**
+ * «Mis rutinas» junta tres consultas —lo creado, lo compartido conmigo y las
+ * oficiales REPP— y solo se filtra por texto: son listas cortas.
+ */
+export function toMineQueries(
+  state: CatalogState,
+): Record<'mine' | 'shared' | 'official', Omit<RoutineCatalogQuery, 'cursor'>> {
+  const base = { ...(state.q.trim() ? { q: state.q.trim() } : {}), orden: 'recientes' as const, limit: 12 };
+  return {
+    mine: { scope: 'mine', ...base },
+    shared: { scope: 'shared', ...base },
+    official: { scope: 'official', ...base },
+  };
+}
+
+/**
+ * Cuántos filtros están puestos (el buscador cuenta). El orden no es un filtro.
+ * Objetivo, días y «de mi gimnasio» solo se aplican en Comunidad.
+ */
 export function activeFilterCount(state: CatalogState): number {
+  const community = state.tab === 'comunidad';
   return (
     (state.q.trim() ? 1 : 0) +
-    (state.objetivo ? 1 : 0) +
-    (state.dias ? 1 : 0) +
-    (state.tab === 'publicas' && state.gym ? 1 : 0)
+    (community && state.objetivo ? 1 : 0) +
+    (community && state.dias ? 1 : 0) +
+    (community && state.gym ? 1 : 0)
   );
 }
 
