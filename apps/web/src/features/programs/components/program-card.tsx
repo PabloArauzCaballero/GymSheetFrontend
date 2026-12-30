@@ -2,7 +2,7 @@ import { ChevronRight, Dumbbell, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
 import { isProgramFinished, shortWeekLabel } from '@gymsheet/hooks';
 import type { CardioPlan, Program } from '@gymsheet/types';
-import { modeLabel, weekLabel } from '../labels';
+import { hasMultiplier, modeLabel, multiplierLabel, nextMultiplierHint, weekLabel } from '../labels';
 
 /**
  * El programa activo en Rutinas como una fila de una línea (~56 px): icono 32 ·
@@ -19,7 +19,9 @@ export function ProgramCard({
   const title = isCardio ? (cardioPlan?.nombre ?? 'Plan de cardio') : (program.rutinaNombre ?? 'Programa');
   const Icon = isCardio ? HeartPulse : Dumbbell;
   const over = !isCardio && isProgramFinished(program);
-  const chip = over ? 'Terminó' : shortWeekLabel(program);
+  // El multiplicador (RF-14) es el único dato destacado de la fila: viaja en el chip.
+  const bonus = !isCardio && !over && hasMultiplier(program);
+  const chip = over ? 'Terminó' : bonus ? `${shortWeekLabel(program)} · ${multiplierLabel(program.multiplicador)}` : shortWeekLabel(program);
   return (
     <Link
       className="tap flex h-14 min-w-0 items-center gap-3 px-4 transition-colors duration-[var(--dur-2)] hover:bg-[var(--surface-high)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--volt)] motion-reduce:transition-none"
@@ -44,6 +46,7 @@ export function ProgramCard({
         {over ? 'Terminó, decide qué sigue.' : `${weekLabel(program)}.`}{' '}
         {program.sesionesHechasSemana} de {program.sesionesPlanSemana}{' '}
         {program.sesionesPlanSemana === 1 ? 'sesión' : 'sesiones'} esta semana.
+        {bonus ? ` Multiplicador ${multiplierLabel(program.multiplicador)}. ${nextMultiplierHint(program)}` : ''}
       </span>
     </Link>
   );

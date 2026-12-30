@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { isoWeekday, isProgramFinished, nextSession, shortWeekLabel, targetMinutesForWeek, weekLabel } from '@gymsheet/hooks';
+import { isoWeekday, isProgramFinished, multiplierLabel, nextSession, shortWeekLabel, targetMinutesForWeek, weekLabel } from '@gymsheet/hooks';
 import { cardioModalityLabels } from '@gymsheet/hooks';
 import type { Program } from '@gymsheet/types';
 import { programService, routineService, workoutService } from '@/api/services';
@@ -69,15 +69,16 @@ function StrengthRow({ program }: { program: Program }) {
   const openSession = recent.data?.items.find((item) => item.estado === 'EN_PROGRESO');
   const next = routine.data ? nextSession(routine.data, isoWeekday(new Date())) : null;
   const over = isProgramFinished(program);
+  const bonus = !over && program.multiplicador > 1 ? multiplierLabel(program.multiplicador) : null;
   const todayText = next?.esHoy ? dayLabel('Hoy', next.nombre) : null;
   const detail = over
     ? 'Terminó, decide qué sigue'
-    : [weekLabel(program), program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(', ');
+    : [weekLabel(program), bonus ? `multiplicador ${bonus}` : null, program.esDescarga ? 'Descarga' : null, todayText].filter(Boolean).join(', ');
   const canPlay = !over && Boolean(program.rutinaId) && Boolean(openSession || next?.esHoy);
 
   return (
     <ProgramRow
-      chip={over ? 'Terminó' : shortWeekLabel(program)}
+      chip={over ? 'Terminó' : bonus ? `${shortWeekLabel(program)} · ${bonus}` : shortWeekLabel(program)}
       chipTone={over ? 'attention' : 'neutral'}
       detail={detail}
       icon="barbell-outline"

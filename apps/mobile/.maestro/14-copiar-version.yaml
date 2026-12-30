@@ -14,5 +14,5 @@ env:
 # llama «<nombre> · vN» y ya es propia, así que ofrece «Activar programa».
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Públicas', NAME: 'Pierna para publicar' }
+    env: { TAB: 'Comunidad', NAME: 'Pierna para publicar' }
 # Parte B (14b): pulsa «Guardar en mis rutinas» con fotogramas de `simctl` (run-toasts.sh).

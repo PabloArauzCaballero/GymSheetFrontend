@@ -23,7 +23,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /**
- * Filtros de Públicas (RF-01): objetivo, días por semana, «De mi gimnasio» y
+ * Filtros de Comunidad (RF-01): objetivo, días por semana, «De mi gimnasio» y
  * orden. Se aplican al instante; «Limpiar filtros» los vuelve a su estado inicial.
  */
 export function CatalogFiltersSheet({

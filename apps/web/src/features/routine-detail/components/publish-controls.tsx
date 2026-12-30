@@ -66,7 +66,7 @@ export function PublishControls({ routine }: Readonly<{ routine: Routine }>) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.routine(routine.id) });
       await queryClient.invalidateQueries({ queryKey: routineV2Keys.all });
-      notify.success(isPublic ? 'Rutina despublicada. Las copias que ya existen no cambian.' : 'Rutina publicada. Ya aparece en Públicas.');
+      notify.success(isPublic ? 'Rutina despublicada. Las copias que ya existen no cambian.' : 'Rutina publicada. Ya aparece en Comunidad.');
     },
     onError: (error: Error) => {
       if (error instanceof ApiError && error.code === 'ROUTINE_DUPLICATE') {

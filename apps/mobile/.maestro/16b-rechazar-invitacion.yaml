@@ -1,4 +1,4 @@
-# RF-13 p08: B rechaza la invitación. A comparte «Plan para compartir» con B; B la ve en Privadas › Compartidas conmigo
+# RF-13 p08: B rechaza la invitación. A comparte «Plan para compartir» con B; B la ve en Mis rutinas (la invitación va primero)
 # y pulsa «Rechazar»; la tarjeta desaparece. (p03, la notificación push, no se puede capturar en el simulador:
 # ver DEFECTOS-PENDIENTES / el motivo declarado en pasos.)
 appId: app.gymsheet.mobile
@@ -24,9 +24,7 @@ env:
     visible:
       id: 'routines-more'
     timeout: 60000
-- tapOn: 'Pestaña Privadas'
-- tapOn:
-    id: 'chip-shared'
+- tapOn: 'Pestaña Mis rutinas'
 - extendedWaitUntil:
     visible: 'Invitación'
     timeout: 30000

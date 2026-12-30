@@ -47,7 +47,7 @@ export function useRoutineActions(routine: Routine) {
     mutationFn: () => routineCatalogService.publish(routine.id),
     onSuccess: () => {
       refresh();
-      notify.success('Rutina publicada. Ya aparece en Públicas.');
+      notify.success('Rutina publicada. Ya aparece en Comunidad.');
     },
     onError: async (error: Error) => {
       if (error instanceof ApiError && error.code === 'ROUTINE_DUPLICATE') {
@@ -111,7 +111,7 @@ export function useRoutineActions(routine: Routine) {
     unpublish: async () => {
       const choice = await confirm({
         title: 'Despublicar rutina',
-        message: 'Dejará de aparecer en Públicas. Las copias que ya hicieron otras personas no cambian.',
+        message: 'Dejará de aparecer en Comunidad. Las copias que ya hicieron otras personas no cambian.',
         confirmLabel: 'Despublicar',
         cancelLabel: 'Cancelar',
       });

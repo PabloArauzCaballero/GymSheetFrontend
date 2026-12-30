@@ -48,9 +48,10 @@ export function RoutinesCatalogPage() {
       <PageHeader
         actions={
           // Cuatro acciones. En móvil una sola fila que se desliza (la principal,
-          // «Nueva rutina», va primero): apiladas ocupaban tres filas de cabecera.
+          // «Nueva rutina», va primero). En escritorio una sola fila alineada con el
+          // título y la principal al final; en tablet pueden pasar a dos filas.
           <div
-            className="nav-scroll flex min-w-0 max-w-full gap-2 overflow-x-auto [&>*]:shrink-0 sm:max-w-[36rem] sm:flex-wrap sm:justify-end sm:overflow-visible"
+            className="nav-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto [&>*]:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible lg:flex-nowrap"
             data-tutorial-id="routines:actions"
           >
             <ButtonLink href="/cardio/new" variant="secondary">

@@ -152,7 +152,7 @@ export function CatalogList({
           {sections.map((section) => (
             <section aria-label={section.title ?? 'Rutinas'} className="grid gap-3" key={section.key}>
               {section.title ? <h2 className="t-subhead text-[var(--text-muted)]">{section.title}</h2> : null}
-              <ul className="stagger grid list-none gap-6 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+              <ul className="stagger grid list-none gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
                 {section.cards.map((routine) => (
                   <li key={routine.id}>
                     {section.key === 'invitations' ? (
