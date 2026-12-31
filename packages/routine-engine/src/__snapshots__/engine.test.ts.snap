@@ -1,0 +1,249 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden > avanzado fuerza 5 días con rodilla 1`] = `
+{
+  "assumptions": [
+    "Contamos con un gimnasio completo.",
+    "Repartimos los días dejando descanso entre sesiones parecidas.",
+    "Para que cada sesión quepa en 75 min quitamos 3 ejercicios de menor prioridad.",
+  ],
+  "days": [
+    {
+      "exercises": [
+        "lever-chest-press 4x3-6 RIR2 180s",
+        "cable-seated-row 4x3-6 RIR2 180s",
+        "lever-shoulder-press 2x3-6 RIR2 180s",
+        "cable-pulldown 4x3-6 RIR2 180s",
+        "cable-pushdown 4x8-12 RIR2 90s",
+      ],
+      "label": "Torso A",
+      "minutes": 68,
+      "weekday": 1,
+    },
+    {
+      "exercises": [
+        "dumbbell-goblet-squat 3x3-6 RIR2 180s",
+        "barbell-romanian-deadlift 3x3-6 RIR2 180s",
+        "lever-leg-extension 3x8-12 RIR2 90s",
+        "lever-lying-leg-curl 3x8-12 RIR2 90s",
+        "lever-standing-calf-raise 4x8-12 RIR2 90s",
+        "dead-bug 4x8-12 RIR2 90s",
+      ],
+      "label": "Pierna A",
+      "minutes": 60,
+      "weekday": 2,
+    },
+    {
+      "exercises": [
+        "barbell-bench-press 4x3-6 RIR2 180s",
+        "dumbbell-seated-shoulder-press 2x3-6 RIR2 180s",
+        "cable-standing-fly 4x8-12 RIR2 90s",
+        "lever-lateral-raise 2x8-12 RIR2 90s",
+        "cable-pushdown-with-rope-attachment 4x8-12 RIR2 90s",
+      ],
+      "label": "Empuje",
+      "minutes": 51,
+      "weekday": 3,
+    },
+    {
+      "exercises": [
+        "pull-up 4x3-6 RIR2 180s",
+        "barbell-bent-over-row 4x3-6 RIR2 180s",
+        "dumbbell-rear-lateral-raise 2x8-12 RIR2 90s",
+        "dumbbell-hammer-curl 4x8-12 RIR2 90s",
+      ],
+      "label": "Tirón",
+      "minutes": 50,
+      "weekday": 5,
+    },
+    {
+      "exercises": [
+        "dumbbell-romanian-deadlift 3x3-6 RIR2 180s",
+        "dumbbell-lunge 3x3-6 RIR2 180s",
+        "sled-45-leg-press 3x3-6 RIR2 180s",
+        "barbell-glute-bridge 5x3-6 RIR2 180s",
+        "barbell-standing-calf-raise 4x8-12 RIR2 90s",
+      ],
+      "label": "Pierna B",
+      "minutes": 68,
+      "weekday": 6,
+    },
+  ],
+  "name": "Fuerza · 5 días",
+  "progression": {
+    "active": true,
+    "deloadEvery": 4,
+    "method": "double",
+  },
+  "warnings": [
+    "Evitamos los ejercicios que cargan mucho la zona que marcaste (rodilla).",
+  ],
+  "weeklySets": {
+    "back": 16,
+    "biceps": 4,
+    "calves": 8,
+    "chest": 12,
+    "core": 4,
+    "glutes": 5,
+    "hamstrings": 9,
+    "quads": 12,
+    "shoulders": 8,
+    "triceps": 8,
+  },
+  "weeks": 12,
+}
+`;
+
+exports[`golden > intermedio gimnasio 4 días hipertrofia 1`] = `
+{
+  "assumptions": [
+    "Contamos con 60 minutos por sesión.",
+    "Contamos con un gimnasio completo.",
+    "No indicaste molestias ni limitaciones.",
+    "Repartimos los días dejando descanso entre sesiones parecidas.",
+    "Para que cada sesión quepa en 60 min quitamos 3 ejercicios de menor prioridad.",
+  ],
+  "days": [
+    {
+      "exercises": [
+        "lever-chest-press 4x6-10 RIR2 120s",
+        "cable-seated-row 4x6-10 RIR2 120s",
+        "lever-shoulder-press 3x6-10 RIR2 120s",
+        "cable-pulldown 4x6-10 RIR2 120s",
+        "cable-pushdown 4x10-15 RIR2 75s",
+      ],
+      "label": "Torso A",
+      "minutes": 55,
+      "weekday": 1,
+    },
+    {
+      "exercises": [
+        "dumbbell-goblet-squat 3x6-10 RIR2 120s",
+        "dumbbell-romanian-deadlift 3x6-10 RIR2 120s",
+        "lever-leg-extension 3x10-15 RIR2 75s",
+        "lever-lying-leg-curl 3x10-15 RIR2 75s",
+        "lever-standing-calf-raise 4x10-15 RIR2 75s",
+        "dead-bug 4x10-15 RIR2 75s",
+      ],
+      "label": "Pierna A",
+      "minutes": 51,
+      "weekday": 2,
+    },
+    {
+      "exercises": [
+        "pull-up 4x6-10 RIR2 120s",
+        "dumbbell-bench-press 4x6-10 RIR2 120s",
+        "dumbbell-bent-over-row 4x6-10 RIR2 120s",
+        "dumbbell-rear-lateral-raise 3x10-15 RIR2 75s",
+        "lever-lateral-raise 3x10-15 RIR2 75s",
+        "dumbbell-hammer-curl 4x10-15 RIR2 75s",
+      ],
+      "label": "Torso B",
+      "minutes": 59,
+      "weekday": 4,
+    },
+    {
+      "exercises": [
+        "barbell-romanian-deadlift 3x6-10 RIR2 120s",
+        "dumbbell-lunge 3x6-10 RIR2 120s",
+        "sled-45-leg-press 3x6-10 RIR2 120s",
+        "barbell-glute-bridge 4x6-10 RIR2 120s",
+        "barbell-standing-calf-raise 4x10-15 RIR2 75s",
+        "band-horizontal-pallof-press 4x10-15 RIR2 75s",
+      ],
+      "label": "Pierna B",
+      "minutes": 58,
+      "weekday": 5,
+    },
+  ],
+  "name": "Hipertrofia · 4 días",
+  "progression": {
+    "active": true,
+    "deloadEvery": 5,
+    "method": "double",
+  },
+  "warnings": [],
+  "weeklySets": {
+    "back": 16,
+    "biceps": 4,
+    "calves": 8,
+    "chest": 8,
+    "core": 8,
+    "glutes": 4,
+    "hamstrings": 9,
+    "quads": 12,
+    "shoulders": 9,
+    "triceps": 4,
+  },
+  "weeks": 12,
+}
+`;
+
+exports[`golden > principiante en casa 3 días 1`] = `
+{
+  "assumptions": [
+    "No indicaste molestias ni limitaciones.",
+    "Repartimos los días dejando descanso entre sesiones parecidas.",
+  ],
+  "days": [
+    {
+      "exercises": [
+        "dumbbell-goblet-squat 2x8-12 RIR3 90s",
+        "push-up 3x8-12 RIR3 90s",
+        "dumbbell-bent-over-row 2x8-12 RIR3 90s",
+        "dumbbell-romanian-deadlift 2x8-12 RIR3 90s",
+        "dead-bug 2x10-15 RIR3 60s",
+        "dumbbell-lateral-raise 2x10-15 RIR3 60s",
+      ],
+      "label": "Cuerpo completo A",
+      "minutes": 33,
+      "weekday": 1,
+    },
+    {
+      "exercises": [
+        "dumbbell-deadlift 2x8-12 RIR3 90s",
+        "dumbbell-seated-shoulder-press 2x8-12 RIR3 90s",
+        "band-assisted-pull-up 2x8-12 RIR3 90s",
+        "dumbbell-lunge 2x8-12 RIR3 90s",
+        "dumbbell-biceps-curl 3x10-15 RIR3 60s",
+        "dumbbell-standing-triceps-extension 3x10-15 RIR3 60s",
+      ],
+      "label": "Cuerpo completo B",
+      "minutes": 35,
+      "weekday": 3,
+    },
+    {
+      "exercises": [
+        "dumbbell-squat 2x8-12 RIR3 90s",
+        "dumbbell-bench-press 3x8-12 RIR3 90s",
+        "scapular-pull-up 2x10-15 RIR3 60s",
+        "dumbbell-rear-lateral-raise 2x10-15 RIR3 60s",
+        "band-horizontal-pallof-press 2x10-15 RIR3 60s",
+      ],
+      "label": "Cuerpo completo C",
+      "minutes": 28,
+      "weekday": 5,
+    },
+  ],
+  "name": "Salud general · 3 días",
+  "progression": {
+    "active": false,
+    "deloadEvery": null,
+    "method": "double",
+  },
+  "warnings": [
+    "Con tu material no hay opciones para algunos movimientos; esos huecos quedaron sin ejercicio.",
+  ],
+  "weeklySets": {
+    "back": 6,
+    "biceps": 3,
+    "chest": 6,
+    "core": 4,
+    "hamstrings": 4,
+    "quads": 6,
+    "shoulders": 6,
+    "triceps": 3,
+  },
+  "weeks": 8,
+}
+`;

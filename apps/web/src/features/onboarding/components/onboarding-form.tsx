@@ -1,6 +1,7 @@
 'use client';
 
 import { onboardingSteps } from '@gymsheet/domain';
+import { onboardingExtras } from '@gymsheet/hooks';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -18,6 +19,7 @@ import { equipmentOptions, goalOptions, preferenceOptions } from '../onboarding-
 import { onboardingService } from '../services/onboarding-service';
 import { ChoiceGroup } from './choice-group';
 import { OnboardingConsents } from './onboarding-consents';
+import { OnboardingExtras, useOnboardingExtras } from './onboarding-extras';
 import { useHealthConsentVersion } from '../hooks/use-health-consent-version';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -54,8 +56,9 @@ export function OnboardingForm({ initial }: Readonly<{ initial: OnboardingState 
   const [considerations, setConsiderations] = useState(initial.physicalConsiderations ?? '');
   const [consentHealth, setConsentHealth] = useState(initial.consentHealth);
   const [consentData, setConsentData] = useState(initial.consentData);
+  const extras = useOnboardingExtras(initial);
   // Health consent is optional; it is only required once a health datum is written.
-  const healthNeeded = considerations.trim().length > 0;
+  const healthNeeded = considerations.trim().length > 0 || extras.limitations.length > 0;
   const healthVersion = useHealthConsentVersion();
   const save = useMutation({
     mutationFn: async () => {
@@ -79,6 +82,7 @@ export function OnboardingForm({ initial }: Readonly<{ initial: OnboardingState 
           consentHealth,
           ...(consentHealth && healthVersion.version ? { consentHealthVersion: healthVersion.version } : {}),
           consentData,
+          ...onboardingExtras({ ...extras, consentHealth, clearEmpty: true }),
         });
       return onboardingService.saveEquipment(equipment);
     },
@@ -237,6 +241,7 @@ export function OnboardingForm({ initial }: Readonly<{ initial: OnboardingState 
                   value={considerations}
                 />
               </Field>
+              <OnboardingExtras {...extras} />
               <OnboardingConsents
                 consentData={consentData}
                 consentHealth={consentHealth}

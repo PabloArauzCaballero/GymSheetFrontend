@@ -27,6 +27,7 @@
     "@gymsheet/design-tokens": "*",
     "@gymsheet/domain": "*",
     "@gymsheet/hooks": "*",
+    "@gymsheet/routine-engine": "*",
     "@gymsheet/notifications": "*",
     "@gymsheet/observability": "*",
     "@gymsheet/schemas": "*",

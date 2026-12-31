@@ -29,6 +29,8 @@ import { shortName } from '@/lib/format';
 import { notify } from '@/notifications';
 import { onboardingQueryKey } from '@/features/onboarding-guard/onboarding-gate';
 import { OnboardingConsents, preferencesConsentsReady } from '@/features/consents/onboarding-consents';
+import { OnboardingExtras } from '@/features/onboarding-extras/onboarding-extras';
+import { onboardingExtras } from '@gymsheet/hooks';
 import { consentVersionOf } from '@/features/consents/consent-service';
 import { useAuthStore } from '@/state/auth-store';
 import { accentPolicy, colors, fontSizes, iconSizes, minTouchTarget, radii, semibold, spacing } from '@/theme';
@@ -145,6 +147,11 @@ export default function OnboardingScreen() {
   const [considerations, setConsiderations] = useState('');
   const [consentHealth, setConsentHealth] = useState(false);
   const [consentData, setConsentData] = useState(false);
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const [limitations, setLimitations] = useState<string[]>([]);
+  const [focus, setFocus] = useState<string[]>([]);
+  // Las molestias son un dato de salud: piden el mismo permiso que las consideraciones.
+  const healthText = limitations.length > 0 ? 'molestias' : considerations;
 
   // Retoma el paso donde quedó, y precarga lo que ya haya guardado — volver a
   // esta pantalla no debe reiniciar el cuestionario desde cero.
@@ -163,6 +170,9 @@ export default function OnboardingScreen() {
     setConsiderations(state.data.physicalConsiderations ?? '');
     setConsentHealth(state.data.consentHealth);
     setConsentData(state.data.consentData);
+    setMinutes(state.data.sessionMinutes ?? null);
+    setLimitations(state.data.limitations ?? []);
+    setFocus(state.data.focusMuscles ?? []);
     // Solo al cargar el estado inicial: no queremos que un refetch posterior
     // pise lo que la persona está escribiendo en este momento.
   }, [state.data === undefined]);
@@ -189,6 +199,7 @@ export default function OnboardingScreen() {
           consentHealth,
           consentHealthVersion: consentHealth ? await consentVersionOf(queryClient, 'HEALTH') : undefined,
           consentData,
+          ...onboardingExtras({ minutes, limitations, focus, consentHealth, clearEmpty: true }),
         });
       return onboardingService.saveEquipment(trainingLocation === 'GYM' ? [] : equipment);
     },
@@ -235,7 +246,7 @@ export default function OnboardingScreen() {
   const weightValid = Number.isFinite(Number(weight.replace(',', '.'))) && Number(weight) > 0;
   const heightValid = Number.isFinite(Number(height.replace(',', '.'))) && Number(height) > 0;
   const stepValid = step !== 1 || (weightValid && heightValid);
-  const consentGiven = step !== 2 || preferencesConsentsReady(considerations, consentHealth, consentData);
+  const consentGiven = step !== 2 || preferencesConsentsReady(healthText, consentHealth, consentData);
 
   // Un protagonista por paso: la pregunta. El último no pregunta, celebra, y
   // apunta a lo que viene después —elegir la rutina del primer entreno—.
@@ -409,10 +420,18 @@ export default function OnboardingScreen() {
               onChangeText={setConsiderations}
               value={considerations}
             />
+            <OnboardingExtras
+              focus={focus}
+              limitations={limitations}
+              minutes={minutes}
+              onFocus={setFocus}
+              onLimitations={setLimitations}
+              onMinutes={setMinutes}
+            />
             <OnboardingConsents
               consentData={consentData}
               consentHealth={consentHealth}
-              considerations={considerations}
+              considerations={healthText}
               onConsentData={setConsentData}
               onConsentHealth={setConsentHealth}
             />

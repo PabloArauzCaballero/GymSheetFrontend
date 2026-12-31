@@ -83,6 +83,12 @@ export const onboardingSchema = z.object({
   status: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'REQUIRES_UPDATE']),
   currentStep: z.number().int().min(1).max(5),
   completedSteps: z.array(z.number().int()),
+  /** Datos opcionales para Repi (F3): un backend viejo no los envía. */
+  sessionMinutes: z.number().int().nullable().optional(),
+  limitations: z.array(z.string()).nullable().optional(),
+  focusMuscles: z.array(z.string()).nullable().optional(),
+  sport: z.string().nullable().optional(),
+  daysAvailable: z.array(z.number().int()).nullable().optional(),
   /** Optional "Conocer" step; never blocks COMPLETED. Absent from older backends. */
   socialStep: z.enum(['PENDING', 'DONE', 'SKIPPED']).optional(),
   version: z.number().int(),
@@ -323,3 +329,13 @@ export const exerciseTaxonomySchema = z.array(
 );
 
 export type ExerciseTaxonomy = z.infer<typeof exerciseTaxonomySchema>;
+
+/**
+ * Pool del motor de rutinas de Repi (`GET /exercises/engine-pool`). Deliberadamente
+ * laxo: cada fila se valida y normaliza en `parseEnginePool`, que descarta lo
+ * desconocido, para que un backend más nuevo no rompa una app instalada.
+ */
+export const enginePoolSchema = z.object({
+  version: z.string(),
+  exercises: z.array(z.record(z.string(), z.unknown())),
+});

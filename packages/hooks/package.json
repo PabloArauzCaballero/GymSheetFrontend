@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@gymsheet/domain": "*",
+    "@gymsheet/routine-engine": "*",
     "@gymsheet/schemas": "*",
     "@gymsheet/types": "*",
     "zod": "^4.1.0"

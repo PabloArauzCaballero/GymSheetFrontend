@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatMessageSchema, readReceiptSettingsSchema, setDisappearingMessagesResponseSchema, setMessageReactionResponseSchema, routineRecommendationSchema, socialDiscoverySettingsSchema, discoveryPreferencesSchema, socialMapAreasSchema, socialMapPeopleSchema, socialMapGymsSchema, socialMapCitiesSchema, socialMapNearbySchema, discoveryDeckSchema, musicPlaylistSchema, musicPlaylistPageSchema } from '@gymsheet/schemas';
+import { enginePoolSchema, chatMessageSchema, readReceiptSettingsSchema, setDisappearingMessagesResponseSchema, setMessageReactionResponseSchema, routineRecommendationSchema, socialDiscoverySettingsSchema, discoveryPreferencesSchema, socialMapAreasSchema, socialMapPeopleSchema, socialMapGymsSchema, socialMapCitiesSchema, socialMapNearbySchema, discoveryDeckSchema, musicPlaylistSchema, musicPlaylistPageSchema } from '@gymsheet/schemas';
 import type { RoutineVisibility } from '@gymsheet/types';
 import type { DiscoveryIntent, MusicVisibility, SocialMapBounds, SocialMapCoordinates } from '@gymsheet/schemas';
 import {
@@ -175,6 +175,10 @@ export const onboardingService = {
     consentHealth: boolean;
     consentHealthVersion?: string;
     consentData: boolean;
+    /** Opcionales: los usa Repi (F3). Las limitaciones exigen `consentHealth`. */
+    sessionMinutes?: number | null;
+    limitations?: string[] | null;
+    focusMuscles?: string[] | null;
   }) =>
     apiClient.request('/me/onboarding/preferences', onboardingSchema, {
       method: 'PUT',
@@ -505,6 +509,8 @@ export const exerciseService = {
   get: (id: string) => apiClient.request(`/exercises/${id}`, exerciseSchema, { method: 'GET' }),
   taxonomy: () =>
     apiClient.request('/exercises/taxonomy', exerciseTaxonomySchema, { method: 'GET' }),
+  /** Pool curado del motor de rutinas de Repi: ejercicios con sus rasgos y el id del catálogo. */
+  enginePool: () => apiClient.request('/exercises/engine-pool', enginePoolSchema, { method: 'GET' }),
 };
 
 /**

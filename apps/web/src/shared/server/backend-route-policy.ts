@@ -54,6 +54,8 @@ const allowedPathPatterns = [
   /^\/exercises\/personal$/u,
   // Máquina que corresponde a un músculo, para el alta de ejercicio propio.
   /^\/exercises\/equipment-suggestion$/u,
+  // Pool curado del motor de rutinas de Repi (F3): lectura, con ETag.
+  /^\/exercises\/engine-pool$/u,
   new RegExp(`^/exercises/${resourceId}(/media)?$`, 'u'),
   /^\/export\/workout-history(\/csv|\/pdf)?$/u,
   // Progreso de rutinas: opciones del asistente y la descarga. La política sólo
@@ -154,6 +156,8 @@ const allowedPathPatterns = [
   /^\/muscle-groups$/u,
   /^\/routines$/u,
   /^\/routines\/import$/u,
+  // Plantillas recomendadas: alimentan «Elegir plantilla» de Crear rutina (F3).
+  /^\/routines\/recommended$/u,
   // Only the member's own assignments: coach assignment was removed in franja 7a.
   /^\/routines\/assignments\/me$/u,
   // Programas de fuerza (`@gymsheet/api-client` → `createProgramServices`):

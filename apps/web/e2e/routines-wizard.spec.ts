@@ -120,6 +120,10 @@ for (const combo of combos) {
 
       // RF-03 · p01: el asistente arranca en el paso 1.
       await page.getByRole('link', { name: 'Nueva rutina' }).click();
+      // Con la bandera `repiBuilder` hay tres caminos: este flujo recorre «La armo yo».
+      if (new URL(page.url()).pathname === '/routines/new') {
+        await page.getByRole('link', { name: /La armo yo/u }).click();
+      }
       await expect(page).toHaveURL(/\/routines\/new\/nombre/u);
       await expect(page.getByText('Paso 1 de 6 · Nombre')).toBeVisible();
       await expect(page.getByRole('dialog')).toHaveCount(0);
