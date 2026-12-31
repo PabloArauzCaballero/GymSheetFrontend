@@ -148,11 +148,28 @@ export function ExerciseSearch({
     // Un servidor sin atajos (404) no merece tres reintentos con la pantalla en gris.
     retry: false,
   });
-  // Sin atajos (servidor anterior o fallo): se enseña el catálogo por nombre.
-  const fallbackListing = !listing && home.isError;
+
+  // E04: en reposo, el catálogo completo (imagen primero) bajo los atajos.
+  const catalog = useInfiniteQuery({
+    queryKey: ['exercises', 'catalog'],
+    queryFn: async ({ pageParam, signal }) => {
+      const base = { page: pageParam, pageSize: PAGE_SIZE };
+      try {
+        return await exerciseService.search({ ...base, orden: 'catalogo' }, signal);
+      } catch (error) {
+        if (signal.aborted) throw error;
+        // Servidor anterior sin el orden `catalogo`: por nombre.
+        return exerciseService.search({ ...base, orden: 'nombre' }, signal);
+      }
+    },
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+    enabled: !listing,
+    staleTime: 60_000,
+  });
 
   const results = useInfiniteQuery({
-    queryKey: ['exercises', 'search', query, filters, scope?.filters ?? null, fallbackListing],
+    queryKey: ['exercises', 'search', query, filters, scope?.filters ?? null],
     queryFn: ({ pageParam, signal }) =>
       exerciseService.search(
         {
@@ -169,13 +186,15 @@ export function ExerciseSearch({
       ),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
-    enabled: listing || fallbackListing,
+    enabled: listing,
     placeholderData: keepPreviousData,
   });
 
-  const showResults = listing || fallbackListing;
+  const showResults = listing;
+  const active = showResults ? results : catalog;
   const firstPage = results.data?.pages[0];
   const total = firstPage?.total ?? 0;
+  const catalogTotal = catalog.data?.pages[0]?.total ?? 0;
   const suggestion = searching ? (firstPage?.sugerencia ?? null) : null;
 
   const rows = useMemo<Row[]>(() => {
@@ -193,7 +212,6 @@ export function ExerciseSearch({
       return out;
     }
     const data = home.data;
-    if (!data) return [];
     const out: Row[] = [];
     const used = new Set<string>();
     const section = (id: string, title: string, list: readonly Exercise[]) => {
@@ -205,11 +223,22 @@ export function ExerciseSearch({
         out.push({ kind: 'exercise', key: `${id}-${exercise.id}`, exercise });
       }
     };
-    section('recientes', 'Recientes', data.recientes);
-    section('usados', 'Los que más usas', data.masUsados);
-    section('populares', 'Populares', data.populares);
+    if (data) {
+      section('recientes', 'Recientes', data.recientes);
+      section('usados', 'Los que más usas', data.masUsados);
+      section('populares', 'Populares', data.populares);
+    }
+    const all = (catalog.data?.pages ?? []).flatMap((page) => page.items).filter((exercise) => !used.has(exercise.id));
+    if (all.length > 0) {
+      out.push({ kind: 'heading', key: 'h-catalogo', title: catalogTitle(catalogTotal) });
+      for (const exercise of all) {
+        if (used.has(exercise.id)) continue;
+        used.add(exercise.id);
+        out.push({ kind: 'exercise', key: `catalogo-${exercise.id}`, exercise });
+      }
+    }
     return out;
-  }, [home.data, results.data, showResults]);
+  }, [home.data, results.data, catalog.data, catalogTotal, showResults]);
 
   // Las filas son `memo`: reciben funciones estables que leen el modo vigente.
   const modeRef = useRef(mode);
@@ -294,8 +323,8 @@ export function ExerciseSearch({
 
   // Con el teclado abierto o algo escrito, la cabecera cede el sitio a la lista.
   const compact = focused || text.length > 0;
-  const loadingFirst = showResults ? results.isPending : home.isPending;
-  const failed = showResults ? results.isError && rows.length === 0 : false;
+  const loadingFirst = showResults ? results.isPending : catalog.isPending && !home.data;
+  const failed = showResults ? results.isError && rows.length === 0 : catalog.isError && rows.length === 0;
   // Resultados anteriores a la vista mientras llega la respuesta de lo último tecleado.
   const stale = showResults && (results.isPlaceholderData || text.trim() !== query);
 
@@ -359,7 +388,7 @@ export function ExerciseSearch({
   const empty = loadingFirst ? (
     <RowsSkeleton rows={6} thumb={56} />
   ) : failed ? (
-    <ErrorState error={results.error} onRetry={() => void results.refetch()} />
+    <ErrorState error={active.error} onRetry={() => void active.refetch()} />
   ) : showResults ? (
     <EmptyState
       icon="search-outline"
@@ -568,7 +597,7 @@ export function ExerciseSearch({
         keyExtractor={keyOf}
         ListEmptyComponent={empty}
         ListFooterComponent={
-          showResults && results.isFetchingNextPage ? (
+          active.isFetchingNextPage ? (
             <View style={{ paddingVertical: spacing.md }}>
               <ActivityIndicator color={colors.textMuted} />
             </View>
@@ -577,7 +606,7 @@ export function ExerciseSearch({
         ListHeaderComponent={listHeader}
         maxToRenderPerBatch={10}
         onEndReached={() => {
-          if (showResults && results.hasNextPage && !results.isFetchingNextPage) void results.fetchNextPage();
+          if (active.hasNextPage && !active.isFetchingNextPage) void active.fetchNextPage();
         }}
         onEndReachedThreshold={0.6}
         removeClippedSubviews
@@ -594,6 +623,11 @@ export function ExerciseSearch({
 }
 
 const HEADING_HEIGHT = 44;
+
+/** «Todo el catálogo · 1.324 ejercicios»: el total real, no solo lo cargado. */
+function catalogTitle(total: number): string {
+  return total > 0 ? `Todo el catálogo · ${resultCountLabel(total)}` : 'Todo el catálogo';
+}
 
 function keyOf(row: Row): string {
   return row.key;

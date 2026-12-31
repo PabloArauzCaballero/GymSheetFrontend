@@ -465,7 +465,7 @@ export interface ExerciseFilters {
   page?: number;
   pageSize?: number;
   /** Buscador tolerante (contrato 11a §3). */
-  orden?: 'relevancia' | 'nombre' | 'populares' | 'recientes' | 'masUsados';
+  orden?: 'relevancia' | 'nombre' | 'populares' | 'recientes' | 'masUsados' | 'catalogo';
   equipo?: string;
   musculo?: string;
   conImagen?: boolean;
