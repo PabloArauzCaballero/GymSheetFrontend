@@ -35,6 +35,8 @@ describe('avance del programa', () => {
     expect(hasEnded({ estado: 'ACTIVE', semanaActual: 12, fechaFinPrevista: '2026-12-01' }, '2026-12-05')).toBe(true);
     expect(hasEnded({ estado: 'ACTIVE', semanaActual: 3, fechaFinPrevista: '2026-12-31' }, '2026-12-05')).toBe(false);
     expect(hasEnded({ estado: 'FINISHED', semanaActual: null, fechaFinPrevista: '2026-12-01' }, '2026-12-05')).toBe(false);
+    expect(hasEnded({ estado: 'FINISHED', motivoCierre: 'COMPLETED', semanaActual: null, fechaFinPrevista: '2026-12-01' }, '2026-12-05')).toBe(true);
+    expect(hasEnded({ estado: 'FINISHED', motivoCierre: 'REPLACED', semanaActual: null, fechaFinPrevista: '2026-12-01' }, '2026-12-05')).toBe(false);
   });
 
   it('mide el avance hacia la meta entre la marca inicial y la meta', () => {

@@ -17,11 +17,13 @@ import { PressableScale } from '@/components/motion';
 import { Button } from '@/components/ui';
 import { dayLabel, MODE_BADGE } from '@/features/programs/labels';
 import { useStartRoutine } from '@/features/routine-detail/use-start-routine';
-import { modeTierName, shieldLabel } from '@gymsheet/domain';
+import { isAwaitingDecision, modeTierName, shieldLabel } from '@gymsheet/domain';
 import { accentPolicy, colors, fontSizes, iconSizes, radii, semibold, shadows, spacing } from '@/theme';
 
 /** El programa ya pasó su fecha fin: toca decidir qué sigue (RF-19). */
 export function isProgramOver(program: Program, today = new Date()): boolean {
+  // El cierre automático ya terminó el programa (FINISHED/COMPLETED): falta decidir.
+  if (isAwaitingDecision(program)) return true;
   const end = new Date(`${program.fechaFinPrevista}T23:59:59`);
   return today.getTime() > end.getTime();
 }

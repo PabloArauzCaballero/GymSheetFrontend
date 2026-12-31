@@ -59,3 +59,4 @@ export * from './my-gym';
 export * from './subscriptions';
 export * from './subscriptions-copy';
 export * from './exercise-youtube';
+export * from './program-close';

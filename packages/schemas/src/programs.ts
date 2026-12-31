@@ -43,6 +43,7 @@ export const programSchema = z.object({
 
 export const activeProgramsSchema = z.object({
   fuerza: programSchema.nullable(),
+  pendienteDecision: programSchema.nullable().optional(),
   cardio: programSchema.nullable(),
 });
 
