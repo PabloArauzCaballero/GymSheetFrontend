@@ -20,7 +20,9 @@ function backendOrigin(): string {
 }
 
 let shared: Socket | null = null;
-let holders = 0;
+// Cuenta por socket: cerrar la sesion no deja un contador inflado para el siguiente.
+const holders = new WeakMap<Socket, number>();
+const holdersOf = (socket: Socket): number => holders.get(socket) ?? 0;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearIdleTimer(): void {
@@ -46,6 +48,7 @@ function createSocket(): Socket {
 /** Cierra el socket compartido ya (cierre de sesión): la siguiente persona no hereda conexión. */
 export function closeSharedChatSocket(): void {
   clearIdleTimer();
+  if (shared) holders.delete(shared);
   shared?.disconnect();
   shared = null;
 }
@@ -57,18 +60,20 @@ export function acquireChatSocket(): { socket: Socket; release: () => void } {
   clearIdleTimer();
   if (!shared) shared = createSocket();
   const socket = shared;
-  holders += 1;
+  holders.set(socket, holdersOf(socket) + 1);
   let released = false;
   return {
     socket,
     release: () => {
       if (released) return;
       released = true;
-      holders = Math.max(0, holders - 1);
-      if (holders > 0 || shared !== socket) return;
+      // Un release de un socket ya cerrado no toca el contador del actual.
+      if (shared !== socket) return;
+      holders.set(socket, Math.max(0, holdersOf(socket) - 1));
+      if (holdersOf(socket) > 0) return;
       clearIdleTimer();
       idleTimer = setTimeout(() => {
-        if (holders === 0 && shared === socket) closeSharedChatSocket();
+        if (holdersOf(socket) === 0 && shared === socket) closeSharedChatSocket();
       }, CHAT_SOCKET_IDLE_CLOSE_MS);
     },
   };
@@ -77,5 +82,4 @@ export function acquireChatSocket(): { socket: Socket; release: () => void } {
 /** Solo para pruebas. */
 export function resetChatSocketSessionForTests(): void {
   closeSharedChatSocket();
-  holders = 0;
 }

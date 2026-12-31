@@ -8,6 +8,7 @@ import {
   findCachedConversation,
   markConversationsStale,
   patchConversation,
+  refreshConversations,
   removeConversation,
 } from './conversations-cache.ts';
 
@@ -54,4 +55,12 @@ describe('conversations-cache', () => {
     assert.equal(qc.getQueryState(CONVERSATIONS_KEY)?.isInvalidated, true);
     assert.equal(qc.getQueryState(conversationRowKey('a'))?.isInvalidated, false);
   });
+
+  it('refreshConversations no invalida la fila de cabecera', () => {
+    const qc = seeded();
+    refreshConversations(qc);
+    assert.equal(qc.getQueryState(conversationRowKey('a'))?.isInvalidated, false);
+    assert.equal(qc.getQueryState(CONVERSATIONS_KEY)?.isInvalidated, true);
+  });
 });
+

@@ -81,5 +81,10 @@ export function markConversationsStale(queryClient: QueryClient): void {
 
 /** Refresco real (al salir del hilo, o desde la bandeja). */
 export function refreshConversations(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
+  // Las filas de cabecera ya se parchan en sitio; invalidarlas haria que reabrir un hilo
+  // volviera a pedir la lista completa.
+  void queryClient.invalidateQueries({
+    queryKey: CONVERSATIONS_KEY,
+    predicate: (query) => !isRowQuery(query.queryKey),
+  });
 }
