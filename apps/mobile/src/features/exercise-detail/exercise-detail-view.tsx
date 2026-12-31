@@ -29,6 +29,7 @@ import {
   type MuscleGroup,
 } from "@/features/exercise-detail/detail-sections";
 import { ExerciseSocial } from "@/features/exercise-detail/exercise-social";
+import { ExerciseYoutubePlayer } from "@/features/exercise-detail/exercise-youtube-player";
 import { ExerciseCommentsSection } from "@/features/exercise-comments/exercise-comments-section";
 import { accountService, exerciseService, muscleService } from "@/api/services";
 import { colors, fontSizes, radii, semibold, spacing } from "@/theme";
@@ -205,6 +206,16 @@ export function ExerciseDetailView({
           <Badge label="Personal" tone="warning" />
         ) : null}
       </View>
+
+      {!pick && data.videos?.length ? (
+        <Section icon="play-circle-outline" index={0} title="Vídeo tutorial">
+          <ExerciseYoutubePlayer
+            exerciseId={data.id}
+            exerciseName={exerciseDisplayName(data)}
+            videos={data.videos}
+          />
+        </Section>
+      ) : null}
 
       {facts.length > 0 ? (
         <Section index={0} title="Objetivo técnico">

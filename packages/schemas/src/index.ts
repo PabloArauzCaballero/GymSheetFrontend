@@ -1,3 +1,4 @@
+export * from './definitions/exercise-videos';
 export * from './definitions/core';
 export * from './definitions/operations';
 export * from './definitions/workouts';

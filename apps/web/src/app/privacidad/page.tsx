@@ -14,7 +14,7 @@ function Section({ title, children }: Readonly<{ title: string; children: React.
 
 export default function PrivacyPage() {
   return (
-    <LegalDocument title="Política de privacidad" updatedAt="25 de agosto de 2026">
+    <LegalDocument title="Política de privacidad" updatedAt="30 de diciembre de 2026">
       <Section title="1. Qué datos guardamos">
         <p>
           Datos de cuenta (nombre, correo, gimnasio), entrenamientos y series registradas, medidas
@@ -43,7 +43,34 @@ export default function PrivacyPage() {
           gimnasio donde tienes tu membresía.
         </p>
       </Section>
-      <Section title="5. Cambios en esta política">
+      <Section title="5. Vídeos de YouTube">
+        <p>
+          Algunos ejercicios muestran vídeos tutoriales de YouTube, siempre con el nombre del canal
+          y un enlace a él. Se incrustan con el reproductor de privacidad mejorada
+          (youtube-nocookie.com) y solo se cargan cuando abres la ficha del ejercicio; nunca se
+          reproducen solos. Al verlos, YouTube (Google LLC) puede recibir tu dirección IP y datos
+          de tu dispositivo. Usamos YouTube API Services: al reproducir un vídeo aceptas las{' '}
+          <a
+            className="underline underline-offset-4"
+            href="https://www.youtube.com/t/terms"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Condiciones de servicio de YouTube
+          </a>{' '}
+          y la{' '}
+          <a
+            className="underline underline-offset-4"
+            href="https://policies.google.com/privacy"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Política de privacidad de Google
+          </a>
+          .
+        </p>
+      </Section>
+      <Section title="6. Cambios en esta política">
         <p>
           Si cambia de forma relevante, se te pedirá aceptar la nueva versión la próxima vez que
           inicies sesión.

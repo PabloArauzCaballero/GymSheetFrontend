@@ -146,6 +146,39 @@ export type ExerciseMedia = {
   metadata?: Record<string, unknown>;
 };
 
+/**
+ * Vídeo tutorial de YouTube aprobado para un ejercicio (F5). Viene en el campo
+ * opcional `videos` del detalle; el backend nunca lo mezcla con `media`, cuyos
+ * enums `provider`/`status` son cerrados en las apps instaladas.
+ */
+export type ExerciseVideo = {
+  id: string;
+  /** Id de YouTube de 11 caracteres. */
+  videoId: string;
+  language: 'es' | 'en';
+  title: string | null;
+  /** Crédito obligatorio: «Vídeo de <canal> en YouTube», con enlace al canal. */
+  channelName: string;
+  channelUrl: string;
+  startSeconds: number | null;
+  endSeconds: number | null;
+};
+
+export type ExerciseVideoStatus = 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'BROKEN';
+
+/** Fila de la cola de revisión del admin (`GET /admin/exercise-videos`). */
+export type ExerciseVideoReview = ExerciseVideo & {
+  exerciseId: string;
+  exerciseName: string | null;
+  status: ExerciseVideoStatus;
+  priority: number;
+  rejectedReason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+};
+
+export type ExerciseVideoReviewPage = { items: ExerciseVideoReview[]; nextCursor: string | null };
+
 export type Exercise = {
   id: string;
   nombre: string;
@@ -170,6 +203,8 @@ export type Exercise = {
   metadata: Record<string, unknown>;
   equipment: Equipment[];
   media: ExerciseMedia[];
+  /** Vídeos de YouTube aprobados (español primero). Ausente si no hay o el servidor es anterior. */
+  videos?: ExerciseVideo[];
   /** Me gusta públicos del ejercicio. */
   meGustaTotal: number;
   valoracion: RatingSummary;
