@@ -25,6 +25,7 @@ import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/card';
 import { ExerciseVideoCard } from '@/features/exercises/components/youtube-player';
 import { DomainImage } from '@/shared/components/media/domain-image';
+
 /**
  * Cuando la ficha se abre desde el asistente de rutinas, el botón fijo inferior
  * añade (o quita) el ejercicio del día que se edita y «Volver» regresa al asistente.
@@ -151,11 +152,8 @@ export function ExerciseDetail({
         <div className="panel overflow-hidden">
           <div className="grid aspect-video place-items-center border-b border-[var(--border-subtle)] bg-[var(--surface-low)]">
             {video ? (
-              /* Sin `autoPlay`: la reproducción la pide quien mira. Eso respeta
-                 «reducir movimiento» sin ramas extra y evita gastar 1,9 MB de
-                 datos móviles a quien solo venía a leer la técnica.
-                 `preload="none"` deja la ficha en el póster (0,12 MB) hasta que
-                 se pulsa play; el navegador elige WebM o MP4 entre las fuentes. */
+              /* Sin `autoPlay` (respeta «reducir movimiento» y ahorra datos);
+                 `preload="none"` deja la ficha en el póster hasta pulsar play. */
               <video
                 aria-label={video.altText}
                 className="size-full object-cover"
