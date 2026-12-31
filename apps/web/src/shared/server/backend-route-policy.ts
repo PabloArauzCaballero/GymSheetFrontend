@@ -153,6 +153,8 @@ const allowedPathPatterns = [
   /^\/muscle-groups$/u,
   /^\/routines$/u,
   /^\/routines\/import$/u,
+  // Plantillas recomendadas: alimentan «Elegir plantilla» de Crear rutina (F3).
+  /^\/routines\/recommended$/u,
   // Only the member's own assignments: coach assignment was removed in franja 7a.
   /^\/routines\/assignments\/me$/u,
   // Programas de fuerza (`@gymsheet/api-client` → `createProgramServices`):

@@ -65,7 +65,7 @@ export function RoutineStart() {
       />
       <OptionLink
         detail="Parte de una rutina ya hecha y cámbiala."
-        href="/routines"
+        href="/routines/new/plantilla"
         icon={<LayoutTemplate className="size-6" />}
         title="Elegir plantilla"
       />

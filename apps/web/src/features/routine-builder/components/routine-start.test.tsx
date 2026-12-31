@@ -7,7 +7,7 @@ describe('RoutineStart', () => {
     render(<RoutineStart />);
     expect(screen.getByRole('link', { name: 'Que Repi la arme' })).toHaveAttribute('href', '/routines/new/repi');
     expect(screen.getByRole('link', { name: /La armo yo/u })).toHaveAttribute('href', '/routines/new/nombre');
-    expect(screen.getByRole('link', { name: /Elegir plantilla/u })).toHaveAttribute('href', '/routines');
+    expect(screen.getByRole('link', { name: /Elegir plantilla/u })).toHaveAttribute('href', '/routines/new/plantilla');
     expect(screen.getByRole('heading', { level: 1, name: 'Crear rutina' })).toBeInTheDocument();
   });
 });
