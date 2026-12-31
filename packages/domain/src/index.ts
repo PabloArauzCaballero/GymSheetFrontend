@@ -58,3 +58,4 @@ export * from './affiliations-copy';
 export * from './my-gym';
 export * from './subscriptions';
 export * from './subscriptions-copy';
+export * from './program-close';

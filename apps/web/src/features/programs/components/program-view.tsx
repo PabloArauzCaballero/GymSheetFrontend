@@ -145,7 +145,7 @@ export function ProgramView({ id }: Readonly<{ id: string }>) {
           Este programa está cerrado ({program.estado === 'FINISHED' ? 'terminado' : 'detenido'}).
         </p>
       ) : null}
-      {ended && isStrength ? <CloseProgram program={program} /> : null}
+      {ended && isStrength ? <CloseProgram program={program} weeks={semanas} /> : null}
 
       <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-3">
         <div className="panel grid gap-1 p-5">
