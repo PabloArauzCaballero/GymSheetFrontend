@@ -32,7 +32,7 @@ export function ActiveRoutineScreen() {
   const router = useRouter();
   const { tipo } = useLocalSearchParams<{ tipo?: string }>();
   const programs = useActivePrograms();
-  const strength = programs.data?.fuerza ?? null;
+  const strength = programs.data?.fuerza ?? programs.data?.pendienteDecision ?? null;
   const cardio = programs.data?.cardio ?? null;
 
   const routine = useQuery({
