@@ -3,6 +3,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
+import { templateCopyErrorMessage } from '@gymsheet/hooks';
 import type { RoutineRecommendation } from '@gymsheet/types';
 import { recommendationService, sharingService } from '@/features/routines-v2/services';
 import { Button, ButtonLink } from '@/shared/components/ui/button';
@@ -54,8 +56,13 @@ export function TemplatePicker() {
   });
   const copy = useMutation({
     mutationFn: (id: string) => sharingService.copy(id),
+    onError: () => {
+      inFlight.current = false;
+    },
     onSuccess: (routine) => router.push(`/routines/${routine.id}`),
   });
+  // Un segundo toque antes del re-render no debe crear otra copia.
+  const inFlight = useRef(false);
   const items = query.data ?? [];
 
   return (
@@ -96,16 +103,20 @@ export function TemplatePicker() {
         <ul className="grid gap-3">
           {items.map((item) => (
             <Card
-              busy={copy.isPending}
+              busy={copy.isPending || copy.isSuccess}
               item={item}
               key={item.rutina.id}
-              onUse={() => copy.mutate(item.rutina.id)}
+              onUse={() => {
+                if (inFlight.current) return;
+                inFlight.current = true;
+                copy.mutate(item.rutina.id);
+              }}
             />
           ))}
         </ul>
       )}
       <p aria-live="polite" className="min-h-5 text-[13px] text-[var(--danger-text)]" role="status">
-        {copy.isError ? 'No pudimos copiar la plantilla. Inténtalo otra vez.' : ''}
+        {copy.isError ? templateCopyErrorMessage(copy.error) : ''}
       </p>
     </div>
   );

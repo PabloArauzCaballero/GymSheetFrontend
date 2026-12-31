@@ -82,7 +82,7 @@ export function OnboardingForm({ initial }: Readonly<{ initial: OnboardingState 
           consentHealth,
           ...(consentHealth && healthVersion.version ? { consentHealthVersion: healthVersion.version } : {}),
           consentData,
-          ...onboardingExtras({ ...extras, consentHealth }),
+          ...onboardingExtras({ ...extras, consentHealth, clearEmpty: true }),
         });
       return onboardingService.saveEquipment(equipment);
     },

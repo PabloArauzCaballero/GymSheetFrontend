@@ -23,22 +23,30 @@ export type OnboardingExtrasInput = {
   limitations?: readonly string[];
   focus?: readonly string[];
   consentHealth: boolean;
+  /**
+   * En el formulario de onboarding el usuario es dueño de estos campos: un campo vacío
+   * viaja como `null` para borrar lo guardado. En «Guardar en mi perfil» se omite.
+   */
+  clearEmpty?: boolean;
 };
 
 /** Los campos opcionales de `PUT /me/onboarding/preferences`. Las molestias solo viajan con el consentimiento de salud. */
 export type OnboardingExtrasPayload = {
-  sessionMinutes?: number;
-  limitations?: string[];
-  focusMuscles?: string[];
+  sessionMinutes?: number | null;
+  limitations?: string[] | null;
+  focusMuscles?: string[] | null;
 };
 
 export function onboardingExtras(input: OnboardingExtrasInput): OnboardingExtrasPayload {
   const payload: OnboardingExtrasPayload = {};
+  const clear = input.clearEmpty === true;
   if (input.minutes) payload.sessionMinutes = input.minutes;
+  else if (clear) payload.sessionMinutes = null;
   if (input.consentHealth && input.limitations && input.limitations.length > 0) {
     payload.limitations = [...input.limitations];
-  }
+  } else if (clear) payload.limitations = null;
   if (input.focus && input.focus.length > 0) payload.focusMuscles = input.focus.slice(0, ONBOARDING_MAX_FOCUS);
+  else if (clear) payload.focusMuscles = null;
   return payload;
 }
 

@@ -31,7 +31,7 @@ function Chips({
           return (
             <button
               aria-pressed={on}
-              className={`min-h-11 rounded-full border px-4 text-sm transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--volt)] ${on ? 'border-[var(--volt)] bg-[color-mix(in_srgb,var(--volt)_14%,transparent)]' : 'border-[var(--border-subtle)]'}`}
+              className={`min-h-11 rounded-full border px-4 text-sm transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--volt)] ${on ? 'border-[var(--text)] bg-[var(--surface-low)] font-medium' : 'border-[var(--border-subtle)]'}`}
               key={option.value}
               onClick={() => onToggle(option.value)}
               type="button"

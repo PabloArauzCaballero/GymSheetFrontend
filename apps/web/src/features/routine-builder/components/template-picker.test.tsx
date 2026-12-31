@@ -50,4 +50,28 @@ describe('TemplatePicker', () => {
     renderPicker();
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
+
+  it('si copiar falla muestra el motivo y permite reintentar', async () => {
+    recommended.mockResolvedValue([item('a', 'Full body 3 días')]);
+    copy.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 404 })).mockResolvedValueOnce({ id: 'n' });
+    renderPicker();
+    const button = await screen.findByRole('button', { name: 'Usar Full body 3 días como base' });
+    fireEvent.click(button);
+    expect(await screen.findByText('Esa plantilla ya no está disponible. Elige otra.')).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Full body 3 días como base' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/routines/n'));
+  });
+
+  it('un segundo toque mientras copia no crea otra copia', async () => {
+    recommended.mockResolvedValue([item('a', 'Full body 3 días')]);
+    copy.mockReturnValue(new Promise(() => undefined));
+    renderPicker();
+    const button = await screen.findByRole('button', { name: 'Usar Full body 3 días como base' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(copy).toHaveBeenCalledTimes(1));
+    fireEvent.click(button);
+    expect(copy).toHaveBeenCalledTimes(1);
+  });
 });

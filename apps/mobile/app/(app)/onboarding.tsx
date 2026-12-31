@@ -199,7 +199,7 @@ export default function OnboardingScreen() {
           consentHealth,
           consentHealthVersion: consentHealth ? await consentVersionOf(queryClient, 'HEALTH') : undefined,
           consentData,
-          ...onboardingExtras({ minutes, limitations, focus, consentHealth }),
+          ...onboardingExtras({ minutes, limitations, focus, consentHealth, clearEmpty: true }),
         });
       return onboardingService.saveEquipment(trainingLocation === 'GYM' ? [] : equipment);
     },

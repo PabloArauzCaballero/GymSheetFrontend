@@ -11,3 +11,4 @@ export * from './proposal-to-draft';
 export * from './repi-builder';
 export * from './repi-session';
 export * from './onboarding-extras';
+export * from './template-copy-error';

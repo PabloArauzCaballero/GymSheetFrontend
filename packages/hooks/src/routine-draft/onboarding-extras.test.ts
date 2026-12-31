@@ -9,6 +9,15 @@ describe('onboardingExtras', () => {
     expect(onboardingExtras({ limitations: ['RODILLA'], consentHealth: false })).toEqual({});
     expect(onboardingExtras({ limitations: ['RODILLA'], consentHealth: true })).toEqual({ limitations: ['RODILLA'] });
   });
+  it('con clearEmpty los campos vacíos viajan como null para borrar lo guardado', () => {
+    expect(onboardingExtras({ consentHealth: true, clearEmpty: true })).toEqual({
+      sessionMinutes: null, limitations: null, focusMuscles: null,
+    });
+    expect(onboardingExtras({ minutes: 30, limitations: [], focus: ['CHEST'], consentHealth: true, clearEmpty: true })).toEqual({
+      sessionMinutes: 30, limitations: null, focusMuscles: ['CHEST'],
+    });
+    expect(onboardingExtras({ limitations: ['RODILLA'], consentHealth: false, clearEmpty: true }).limitations).toBeNull();
+  });
   it('limita el foco a 3 músculos', () => {
     expect(onboardingExtras({ focus: ['CHEST', 'BACK', 'CORE', 'CALVES'], consentHealth: false }).focusMuscles).toHaveLength(3);
   });

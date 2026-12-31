@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { useRef } from 'react';
+import { templateCopyErrorMessage } from '@gymsheet/hooks';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { routineCatalogService, routineRecommendationService } from '@/api/services';
@@ -19,8 +21,13 @@ export function TemplatePickerScreen() {
     queryFn: () => routineRecommendationService.recommended(TEMPLATE_LIMIT),
     staleTime: 5 * 60 * 1000,
   });
+  // Un segundo toque antes del re-render no debe crear otra copia.
+  const inFlight = useRef(false);
   const copy = useMutation({
     mutationFn: (id: string) => routineCatalogService.copy(id),
+    onError: () => {
+      inFlight.current = false;
+    },
     onSuccess: (routine) => router.push({ pathname: '/routines/[id]', params: { id: routine.id } }),
   });
   const items = query.data ?? [];
@@ -77,9 +84,13 @@ export function TemplatePickerScreen() {
               </View>
               <Button
                 accessibilityLabel={`Usar ${rutina.nombre} como base`}
-                disabled={copy.isPending}
+                disabled={copy.isPending || copy.isSuccess}
                 label="Usar como base"
-                onPress={() => copy.mutate(rutina.id)}
+                onPress={() => {
+                  if (inFlight.current) return;
+                  inFlight.current = true;
+                  copy.mutate(rutina.id);
+                }}
                 style={{ minHeight: minTouchTarget }}
                 variant="secondary"
               />
@@ -89,7 +100,7 @@ export function TemplatePickerScreen() {
       )}
       {copy.isError ? (
         <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: fontSizes.footnote }}>
-          No pudimos copiar la plantilla. Inténtalo otra vez.
+          {templateCopyErrorMessage(copy.error)}
         </Text>
       ) : null}
     </ScrollScreen>

@@ -33,9 +33,9 @@ export const onboardingService = {
     consentHealthVersion?: string;
     consentData: boolean;
     /** Opcionales: los usa Repi (F3). Las limitaciones exigen `consentHealth`. */
-    sessionMinutes?: number;
-    limitations?: string[];
-    focusMuscles?: string[];
+    sessionMinutes?: number | null;
+    limitations?: string[] | null;
+    focusMuscles?: string[] | null;
   }) =>
     apiRequest<OnboardingState>('/me/onboarding/preferences', onboardingSchema, {
       method: 'PUT',
