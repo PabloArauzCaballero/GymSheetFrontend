@@ -1,5 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { WEEKDAYS, type DayTarget, type Weekday } from '@gymsheet/hooks';
+import { env } from '@/config/env';
 
 /** Pasos del asistente móvil combinando Nombre y Descripción en el paso inicial. */
 export const MOBILE_WIZARD_STEPS = [
@@ -19,12 +20,15 @@ export function mobileStepIdAt(index: number): MobileWizardStepId {
 
 /**
  * Rutas del asistente de creación de rutinas. El primer paso es `/routines/new`
- * (así el botón «Crear rutina» no cambia) y el resto cuelga de él.
+ * (así el botón «Crear rutina» no cambia) y el resto cuelga de él; con la bandera
+ * `repiBuilder` ese primer paso pasa a `/routines/new/manual`.
  */
 export function wizardStepPath(index: number): Href {
   const step = MOBILE_WIZARD_STEPS[index];
   // Las rutas del asistente son dinámicas: se tipan como `Href` aquí, una sola vez.
-  return (index <= 0 || !step ? '/routines/new' : `/routines/new/${step.id}`) as Href;
+  // Con «Repi te la arma», `/routines/new` es la elección de camino: el primer paso manual vive en `/manual`.
+  const first = env.routinesV2 && env.repiBuilder ? '/routines/new/manual' : '/routines/new';
+  return (index <= 0 || !step ? first : `/routines/new/${step.id}`) as Href;
 }
 
 /** Pantalla de ejercicios de un día; `grupo` es «Configurar juntos». */

@@ -19,7 +19,12 @@ export const WEEK_STATE_LABEL: Record<WeekState, string> = {
 };
 
 /** El programa pasó de su fecha final: toca decidir qué sigue (RF-19). */
-export function hasEnded(program: Pick<Program, 'estado' | 'semanaActual' | 'fechaFinPrevista'>, today: string): boolean {
+export function hasEnded(
+  program: Pick<Program, 'estado' | 'semanaActual' | 'fechaFinPrevista'> & { motivoCierre?: string | null },
+  today: string,
+): boolean {
+  // El cierre automático (FINISHED/COMPLETED) también deja pendiente «¿Qué sigue?».
+  if (program.estado === 'FINISHED' && program.motivoCierre === 'COMPLETED') return true;
   return program.estado === 'ACTIVE' && (program.semanaActual === null || program.fechaFinPrevista < today);
 }
 

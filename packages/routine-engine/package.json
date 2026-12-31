@@ -1,0 +1,23 @@
+{
+  "name": "@gymsheet/routine-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Motor de reglas expertas de Repi: arma una propuesta de rutina explicable, offline y determinista.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-pool": "./src/test-pool.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0 && node ../../scripts/check-brand-name.mjs src",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gymsheet/tsconfig": "*",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

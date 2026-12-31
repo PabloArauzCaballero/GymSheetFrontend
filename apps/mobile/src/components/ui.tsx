@@ -178,6 +178,7 @@ export function Button({
   icon,
   iconPosition = 'start',
   loading = false,
+  loadingLabel,
   disabled = false,
   variant = 'primary',
   size = 'md',
@@ -196,7 +197,14 @@ export function Button({
    * la flecha apunta hacia donde se va, después de la palabra.
    */
   iconPosition?: 'start' | 'end';
+  /**
+   * Acción en curso: bloquea el toque pero **conserva la etiqueta** (con un
+   * spinner a su izquierda) y el aspecto del botón. Un botón principal que se
+   * vacía a un círculo gris no dice qué está pasando.
+   */
   loading?: boolean;
+  /** Texto mientras `loading` («Repitiendo…»); por omisión, la misma etiqueta. */
+  loadingLabel?: string;
   disabled?: boolean;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -208,6 +216,8 @@ export function Button({
 }) {
   const textLimit = useContext(TextScaleLimit);
   const isDisabled = disabled || loading;
+  // Cargando no es «apagado»: el botón conserva su color; solo `disabled` lo atenúa.
+  const dimmed = disabled;
   const tone = buttonTone(variant);
   const metrics = BUTTON_SIZES[size];
   const pressed = useSharedValue(0);
@@ -249,17 +259,17 @@ export function Button({
   const touchHaptic = haptic ?? (variant === 'primary' ? 'light' : 'none');
   // Encendida: degradado de marca y halo. Bloqueada no lleva ninguno de los
   // dos: un botón apagado que sigue brillando invita a pulsarlo.
-  const lit = variant === 'primary' && !isDisabled;
+  const lit = variant === 'primary' && !dimmed;
   const gradient = accentGradient();
 
-  const ink = isDisabled ? colors.textDisabled : tone.ink;
-  const content = loading ? (
-    <ActivityIndicator color={tone.ink} />
-  ) : (
+  const ink = dimmed ? colors.textDisabled : tone.ink;
+  const content = (
     <Animated.View
       style={[{ flexDirection: trailing ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.sm }, labelStyle]}
     >
-      {icon ? (
+      {loading ? (
+        <ActivityIndicator color={ink} size="small" />
+      ) : icon ? (
         <Animated.View style={iconStyle}>
           <Ionicons
             accessibilityElementsHidden
@@ -275,7 +285,7 @@ export function Button({
         numberOfLines={1}
         style={{ color: ink, fontSize: metrics.fontSize, fontWeight: semibold }}
       >
-        {label}
+        {loading && loadingLabel ? loadingLabel : label}
       </RNText>
     </Animated.View>
   );
@@ -314,8 +324,8 @@ export function Button({
           borderCurve: 'continuous',
           overflow: 'hidden',
           borderWidth: variant === 'ghost' ? 1 : 0,
-          borderColor: isDisabled ? colors.surfaceHigh : tone.border,
-          backgroundColor: isDisabled ? colors.surfaceHigh : tone.background,
+          borderColor: dimmed ? colors.surfaceHigh : tone.border,
+          backgroundColor: dimmed ? colors.surfaceHigh : tone.background,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: metrics.paddingHorizontal,

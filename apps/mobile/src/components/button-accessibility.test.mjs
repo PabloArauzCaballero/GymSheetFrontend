@@ -6,7 +6,7 @@ const buttonSource = await readFile(new URL('./ui.tsx', import.meta.url), 'utf8'
 const chatSource = await readFile(new URL('../../app/(app)/chat/[id].tsx', import.meta.url), 'utf8');
 
 test('Button forwards explicit accessibility labels to the native pressable', () => {
-  assert.ok(/accessibilityLabel=\{accessibilityLabel\}/u.test(buttonSource),
+  assert.ok(/accessibilityLabel=\{accessibilityLabel \?\? label\}/u.test(buttonSource),
     'Button must pass its accessibilityLabel to AnimatedPressable');
 });
 
@@ -39,4 +39,15 @@ test('chat edit action has a message-specific Maestro test id', () => {
   const end = chatSource.indexOf('\n          >', editAction);
   assert.ok(/testID=\{`chat-message-edit-\$\{item\.id\}`\}/u.test(chatSource.slice(start, end)),
     'Maestro must target the exact fixture message instead of a repeated edit label');
+});
+
+test('Button conserva la etiqueta mientras carga y marca el estado ocupado (Q01)', () => {
+  const start = buttonSource.indexOf('export function Button(');
+  const end = buttonSource.indexOf('export function Input(');
+  const body = buttonSource.slice(start, end);
+  assert.ok(/loadingLabel\?: string/u.test(body), 'Button debe aceptar loadingLabel opcional');
+  assert.ok(/\{loading && loadingLabel \? loadingLabel : label\}/u.test(body), 'la etiqueta se pinta también cargando');
+  assert.ok(!/loading \? \(\s*<ActivityIndicator[^>]*\/>\s*\) : \(\s*<Animated\.View/u.test(body),
+    'cargando no puede sustituir el contenido por un spinner solo');
+  assert.ok(/busy: loading/u.test(body), 'accessibilityState.busy debe reflejar loading');
 });

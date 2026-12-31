@@ -2,7 +2,7 @@
 
 import { formatNumber } from '@/shared/lib/numbers';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { modeTierName, shieldLabel } from '@gymsheet/domain';
+import { isAwaitingDecision, modeTierName, shieldLabel } from '@gymsheet/domain';
 import { Check, CircleDashed, Shield, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { Program } from '@gymsheet/types';
@@ -100,6 +100,9 @@ export function ProgramView({ id }: Readonly<{ id: string }>) {
   const active = program.estado === 'ACTIVE';
   const ended = hasEnded(program, todayIso());
   const isStrength = program.carril === 'STRENGTH';
+  // «¿Qué sigue?» es la única salida cuando el programa terminó: sin aviso de «cerrado» ni «Detener».
+  const awaiting = isAwaitingDecision(program);
+  const deciding = isStrength && (ended || awaiting);
 
   return (
     <div className="grid gap-8">
@@ -117,6 +120,7 @@ export function ProgramView({ id }: Readonly<{ id: string }>) {
                   Ver la rutina
                 </ButtonLink>
               ) : null}
+              {deciding ? null : (
               <Button
                 loading={stop.isPending}
                 onClick={async () => {
@@ -132,6 +136,7 @@ export function ProgramView({ id }: Readonly<{ id: string }>) {
               >
                 Detener programa
               </Button>
+              )}
             </div>
           ) : null
         }
@@ -140,12 +145,12 @@ export function ProgramView({ id }: Readonly<{ id: string }>) {
         title={program.rutinaNombre ?? 'Plan de cardio'}
       />
 
-      {!active ? (
+      {!active && !awaiting ? (
         <p className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 text-sm text-[var(--text-muted)]" data-testid="program-closed">
           Este programa está cerrado ({program.estado === 'FINISHED' ? 'terminado' : 'detenido'}).
         </p>
       ) : null}
-      {ended && isStrength ? <CloseProgram program={program} /> : null}
+      {deciding ? <CloseProgram program={program} weeks={semanas} /> : null}
 
       <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-3">
         <div className="panel grid gap-1 p-5">

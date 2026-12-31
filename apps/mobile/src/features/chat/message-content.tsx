@@ -39,14 +39,39 @@ export function bubbleInk(mine: boolean) {
   return { text: colors.text, muted: mine ? chatColors.metaOnMine : colors.textMuted };
 }
 
-const ChatVideo = memo(function ChatVideo({ uri, token }: { uri: string; token: string | null }) {
+/** El reproductor real: solo existe una vez que la persona pulsó (ver `ChatVideo`). */
+const ChatVideoPlayer = memo(function ChatVideoPlayer({ uri, token }: { uri: string; token: string }) {
   const source = useMemo(
-    () => (token ? { uri: resolveChatMediaUrl(uri), headers: { Authorization: `Bearer ${token}` }, useCaching: true } : null),
+    () => ({ uri: resolveChatMediaUrl(uri), headers: { Authorization: `Bearer ${token}` }, useCaching: true }),
     [token, uri],
   );
-  const player = useVideoPlayer(source, (videoPlayer) => videoPlayer.pause());
+  const player = useVideoPlayer(source, (videoPlayer) => {
+    videoPlayer.play();
+  });
+  return <VideoView nativeControls player={player} style={VIDEO_SIZE} />;
+});
+
+const VIDEO_SIZE = { width: 240, height: 220, borderRadius: radii.md } as const;
+
+/**
+ * Vídeo del chat bajo demanda (M05): antes cada vídeo del hilo creaba su
+ * reproductor al pintarse y empezaba a bajar el archivo aunque nadie lo viera.
+ * Ahora es una ficha con ▶ y el reproductor (y la descarga) nacen al tocarla.
+ */
+const ChatVideo = memo(function ChatVideo({ uri, token }: { uri: string; token: string | null }) {
+  const [started, setStarted] = useState(false);
   if (!token) return null;
-  return <VideoView nativeControls player={player} style={{ width: 240, height: 220, borderRadius: radii.md }} />;
+  if (started) return <ChatVideoPlayer token={token} uri={uri} />;
+  return (
+    <PressableScale
+      accessibilityLabel="Reproducir video"
+      accessibilityRole="button"
+      onPress={() => setStarted(true)}
+      style={[VIDEO_SIZE, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh }]}
+    >
+      <Ionicons color={colors.text} name="play-circle" size={iconSizes.xl} />
+    </PressableScale>
+  );
 });
 
 /**

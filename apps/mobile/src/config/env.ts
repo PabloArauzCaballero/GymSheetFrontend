@@ -98,6 +98,12 @@ export const env = {
    */
   routinesV2: (process.env.EXPO_PUBLIC_ROUTINES_V2 ?? (__DEV__ ? 'true' : 'false')) === 'true',
   /**
+   * Bandera `repiBuilder` (F3): «Crear rutina» ofrece «Repi te la arma». Necesita
+   * `routinesV2` (la propuesta se revisa y guarda con el asistente). Encendida
+   * en desarrollo y apagada en producción hasta que el dueño la active.
+   */
+  repiBuilder: (process.env.EXPO_PUBLIC_REPI_BUILDER ?? (__DEV__ ? 'true' : 'false')) === 'true',
+  /**
    * Gimnasio al que pertenece esta compilación.
    *
    * En móvil la marca se fija al compilar y no por petición: cada gimnasio

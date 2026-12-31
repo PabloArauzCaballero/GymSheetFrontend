@@ -3,6 +3,7 @@ import {
   createCatalogServices,
   createCommunityServices,
   createProgramServices,
+  createRecommendationServices,
   createSharingServices,
 } from '@gymsheet/api-client';
 import { apiRequest } from '@/shared/api/api-client';
@@ -17,3 +18,6 @@ export const sharingService = createSharingServices(apiRequest);
 export const communityService = createCommunityServices(apiRequest);
 export const programService = createProgramServices(apiRequest);
 export const cardioService = createCardioServices(apiRequest);
+
+/** «Para ti»: `GET /routines/recommended`, la fuente del selector de plantillas. */
+export const recommendationService = createRecommendationServices(apiRequest);

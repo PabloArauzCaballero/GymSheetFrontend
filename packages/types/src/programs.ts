@@ -49,7 +49,15 @@ export type Program = {
   metas: LiftTargetView[];
 };
 
-export type ActivePrograms = { fuerza: Program | null; cardio: Program | null };
+export type ActivePrograms = {
+  fuerza: Program | null;
+  cardio: Program | null;
+  /**
+   * Programa de pesas que el cierre automático terminó y que espera «¿Qué sigue?».
+   * Opcional: el backend anterior no lo envía y `fuerza` solo trae programas activos.
+   */
+  pendienteDecision?: Program | null;
+};
 
 export type ProgramWeekProgress = {
   numero: number;

@@ -23,6 +23,7 @@ import { Skeleton } from '@/shared/components/feedback/skeleton';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { IconBadge } from '@/shared/components/mobile/icon-badge';
 import { Divider, ListCard, NavRow } from '@/shared/components/mobile/nav-row';
+import { PendingDecisionRow } from './pending-decision-row';
 import { Section } from '@/shared/components/mobile/section';
 import { WeekDots } from '@/shared/components/mobile/week-dots';
 import { Badge } from '@/shared/components/ui/badge';
@@ -64,6 +65,8 @@ export function DashboardClient({ firstName }: Readonly<{ firstName?: string }> 
   const progression = useQuery({ queryKey: ['progression', 'me'], queryFn: progressionService.get, retry: false });
   const programs = useQuery({ queryKey: programKeys.active, queryFn: programService.active, staleTime: 30_000 });
   const strength = programs.data?.fuerza ?? null;
+  // Programa que cerró el worker: no es «hoy», pero el usuario aún tiene que decidir qué sigue.
+  const pending = strength ? null : (programs.data?.pendienteDecision ?? null);
   const routine = useQuery({
     queryKey: ['routine', strength?.rutinaId],
     queryFn: () => trainingService.get(strength?.rutinaId ?? ''),
@@ -144,6 +147,7 @@ export function DashboardClient({ firstName }: Readonly<{ firstName?: string }> 
               routine={routine.data}
             />
           </span>
+          <PendingDecisionRow program={pending} />
         </div>
 
         <div className="grid gap-8">

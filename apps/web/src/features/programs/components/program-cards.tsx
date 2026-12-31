@@ -18,7 +18,8 @@ export function ProgramCards() {
     queryFn: cardioService.listPlans,
     enabled: cardioId !== null,
   });
-  const { fuerza, cardio } = active.data ?? { fuerza: null, cardio: null };
+  const { cardio } = active.data ?? { cardio: null };
+  const fuerza = active.data?.fuerza ?? active.data?.pendienteDecision ?? null;
   if (!fuerza && !cardio) return null;
   return (
     <section aria-label="Tus programas activos" className="panel grid grid-cols-[minmax(0,1fr)] divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
