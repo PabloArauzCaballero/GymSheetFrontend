@@ -41,6 +41,7 @@ import {
 import type {
   EngineInput,
   Joint,
+  Limitation,
   Muscle,
   Pattern,
   PoolExercise,
@@ -458,13 +459,29 @@ export function generateProposal(input: EngineInput): RoutineProposal {
       'Esta propuesta es suave a propósito. Antes de empezar, consúltala con un profesional de la salud: Repi no sustituye una valoración médica.',
     );
   }
-  for (const limitation of limitations) {
-    const joint = LIMITATION_JOINT[limitation];
-    if (joint) warnings.push(`Evitamos los ejercicios que cargan mucho la zona que marcaste (${limitation.toLowerCase().replace('_', ' ')}).`);
+  const joined = [...limitations]
+    .filter((limitation) => LIMITATION_JOINT[limitation])
+    .map((limitation) => LIMITATION_NAMES_ES[limitation] ?? limitation);
+  if (joined.length > 0) {
+    warnings.push(`Evitamos los ejercicios que cargan mucho ${joined.length > 1 ? 'las zonas' : 'la zona'} que marcaste (${joinEs(joined)}).`);
   }
 
   const refreshed = refresh(base);
   return { ...refreshed, rationale: buildRationale(refreshed, input, { gentle, dayCount, sessionMinutes }) };
+}
+
+const LIMITATION_NAMES_ES: Partial<Record<Limitation, string>> = {
+  RODILLA: 'rodilla',
+  HOMBRO: 'hombro',
+  ESPALDA_BAJA: 'espalda baja',
+  CUELLO: 'cuello',
+  MUNECA: 'muñeca',
+  CODO: 'codo',
+  CADERA: 'cadera',
+};
+
+function joinEs(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 
 // ------------------------------------------------------------------ rationale

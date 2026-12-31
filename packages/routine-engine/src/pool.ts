@@ -1,16 +1,4 @@
-import bundled from '../data/engine-pool.json';
 import { MUSCLES, PATTERNS, type EnginePool, type Joint, type PoolExercise } from './types';
-
-/**
- * Pool curado inicial (≈160 ejercicios con rasgos), el mismo que siembra el
- * backend. Sirve para pruebas y como referencia; para guardar una rutina hay
- * que usar el pool del backend (`GET /exercises/engine-pool`), cuyos `id` son
- * los del catálogo real.
- */
-export const BUNDLED_POOL: EnginePool = {
-  version: bundled.version,
-  exercises: bundled.exercises as unknown as PoolExercise[],
-};
 
 const JOINT_KEYS: readonly Joint[] = ['knee', 'shoulder', 'lowBack', 'elbow', 'wrist', 'neck', 'hip'];
 

@@ -25,7 +25,7 @@ export type RepiSession = {
   step: number;
   seed: number;
   proposal: RoutineProposal | null;
-  /** Propuesta anterior a la última eliminación: alimenta «Deshacer». */
+  /** Propuesta anterior a la última eliminación: alimenta «Deshacer». Cualquier otra edición la invalida. */
   undo: RoutineProposal | null;
 };
 
@@ -77,12 +77,12 @@ export function repiSessionReducer(session: RepiSession, action: RepiSessionActi
     }
     case 'swap':
       return session.proposal
-        ? { ...session, proposal: swapExercise(session.proposal, action.day, action.index, action.exercise) }
+        ? { ...session, proposal: swapExercise(session.proposal, action.day, action.index, action.exercise), undo: null }
         : session;
     case 'sets': {
       const current = session.proposal?.days[action.day]?.exercises[action.index];
       return session.proposal && current
-        ? { ...session, proposal: setExerciseSets(session.proposal, action.day, action.index, current.sets + action.delta) }
+        ? { ...session, proposal: setExerciseSets(session.proposal, action.day, action.index, current.sets + action.delta), undo: null }
         : session;
     }
     case 'remove':

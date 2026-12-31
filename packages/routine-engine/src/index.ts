@@ -15,4 +15,4 @@ export {
   setExerciseSets,
   swapExercise,
 } from './engine';
-export { BUNDLED_POOL, parseEnginePool } from './pool';
+export { parseEnginePool } from './pool';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { BUNDLED_POOL } from './test-pool';
 import {
-  BUNDLED_POOL,
   EQUIPMENT_PRESETS,
   GOALS,
   LEVELS,
@@ -154,6 +154,13 @@ describe('R8 · seguridad', () => {
         }
       }
     }
+  });
+  it('el aviso nombra las zonas en español con tilde y en un solo mensaje', () => {
+    const proposal = generateProposal(base({ limitations: ['MUNECA', 'ESPALDA_BAJA'] }));
+    const avisos = proposal.warnings.filter((w) => w.startsWith('Evitamos'));
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain('muñeca y espalda baja');
+    expect(avisos[0]).not.toMatch(/muneca|_/);
   });
   it.each(['CARDIOVASCULAR', 'EMBARAZO', 'POSTOPERATORIO'] as Limitation[])('%s → plantilla suave y aviso profesional', (limitation) => {
     const proposal = generateProposal(base({ limitations: [limitation], daysPerWeek: 5, goal: 'FUERZA', level: 'ADVANCED' }));

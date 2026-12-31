@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUNDLED_POOL, EQUIPMENT_PRESETS, GOALS, LEVELS, generateProposal } from '@gymsheet/routine-engine';
+import { BUNDLED_POOL } from '@gymsheet/routine-engine/test-pool';
+import { EQUIPMENT_PRESETS, GOALS, LEVELS, generateProposal } from '@gymsheet/routine-engine';
 import { evaluateQuality } from './quality';
 import { answersFromProfile, answersToInput, pendingQuestions } from './repi-builder';
 import { routineDraftReducer, createInitialState } from './reducer';
