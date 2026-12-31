@@ -22,6 +22,7 @@ import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { ChoiceChip } from '@/shared/components/ui/choice-chip';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { ExerciseRow, findRemoved } from './repi-exercise-row';
+import { SaveToProfile } from './save-to-profile';
 
 type Dispatch = (action: RepiSessionAction) => void;
 
@@ -139,6 +140,7 @@ export function Proposal({
           </ul>
         </section>
       ))}
+      <SaveToProfile answers={session.answers} />
       <div className="flex justify-center">
         <Button data-testid="repi-discard" onClick={() => setDiscarding(true)} variant="ghost">
           Descartar y armarla yo
@@ -150,9 +152,12 @@ export function Proposal({
         data-testid="repi-actions"
         role="region"
       >
+        <p aria-live="polite" className="sr-only" role="status">
+          {removed ? `Quitaste ${removed}` : ''}
+        </p>
         {removed ? (
           <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-highest)] pl-4">
-            <p aria-live="polite" className="truncate text-[15px]">{`Quitaste ${removed}`}</p>
+            <p aria-hidden className="truncate text-[15px]">{`Quitaste ${removed}`}</p>
             <Button
               data-testid="undo-remove"
               onClick={() => dispatch({ type: 'undo' })}

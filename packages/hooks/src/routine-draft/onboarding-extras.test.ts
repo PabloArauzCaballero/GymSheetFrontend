@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extrasFromAnswers, onboardingExtras } from './onboarding-extras';
+import { extrasDifferFromProfile, extrasFromAnswers, onboardingExtras } from './onboarding-extras';
 
 describe('onboardingExtras', () => {
   it('omite lo vacío', () => {
@@ -16,5 +16,12 @@ describe('onboardingExtras', () => {
     expect(
       extrasFromAnswers({ minutes: 45, focus: ['glutes', 'back'], limits: ['HOMBRO'] }, true),
     ).toEqual({ sessionMinutes: 45, limitations: ['HOMBRO'], focusMuscles: ['GLUTES', 'BACK'] });
+  });
+
+  it('detecta si Repi aprendió algo nuevo del perfil', () => {
+    expect(extrasDifferFromProfile({ sessionMinutes: 45 }, { sessionMinutes: 45 })).toBe(false);
+    expect(extrasDifferFromProfile({ sessionMinutes: 60 }, { sessionMinutes: 45 })).toBe(true);
+    expect(extrasDifferFromProfile({ focusMuscles: ['BACK', 'CHEST'] }, { focusMuscles: ['CHEST', 'BACK'] })).toBe(false);
+    expect(extrasDifferFromProfile({}, {})).toBe(false);
   });
 });

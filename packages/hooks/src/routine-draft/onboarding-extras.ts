@@ -56,3 +56,20 @@ export function extrasFromAnswers(answers: RepiAnswers, consentHealth: boolean):
     consentHealth,
   });
 }
+
+const sameSet = (a: readonly string[] | null | undefined, b: readonly string[] | null | undefined) => {
+  const x = [...(a ?? [])].sort();
+  const y = [...(b ?? [])].sort();
+  return x.length === y.length && x.every((value, i) => value === y[i]);
+};
+
+/** ¿Las respuestas de Repi traen algo que el perfil todavía no sabe? Decide si se ofrece «Guardar en mi perfil». */
+export function extrasDifferFromProfile(
+  extras: OnboardingExtrasPayload,
+  profile: { sessionMinutes?: number | null; limitations?: string[] | null; focusMuscles?: string[] | null },
+): boolean {
+  if (extras.sessionMinutes !== undefined && extras.sessionMinutes !== (profile.sessionMinutes ?? undefined)) return true;
+  if (extras.focusMuscles && !sameSet(extras.focusMuscles, profile.focusMuscles)) return true;
+  if (extras.limitations && !sameSet(extras.limitations, profile.limitations)) return true;
+  return false;
+}

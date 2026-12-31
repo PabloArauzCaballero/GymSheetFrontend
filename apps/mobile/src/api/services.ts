@@ -175,6 +175,10 @@ export const onboardingService = {
     consentHealth: boolean;
     consentHealthVersion?: string;
     consentData: boolean;
+    /** Opcionales: los usa Repi (F3). Las limitaciones exigen `consentHealth`. */
+    sessionMinutes?: number;
+    limitations?: string[];
+    focusMuscles?: string[];
   }) =>
     apiClient.request('/me/onboarding/preferences', onboardingSchema, {
       method: 'PUT',

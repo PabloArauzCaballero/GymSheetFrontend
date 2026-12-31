@@ -1,10 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useReducer } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRepiSession, repiSessionReducer } from '@gymsheet/hooks';
 import { BUNDLED_POOL } from '@gymsheet/routine-engine/test-pool';
 import { Proposal } from './repi-proposal';
 
+vi.mock('@/features/onboarding/services/onboarding-service', () => ({
+  onboardingService: { get: () => new Promise(() => undefined) },
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 function Harness() {
@@ -32,10 +36,14 @@ afterEach(() => vi.useRealTimers());
 describe('Proposal', () => {
   it('Quitar muestra el aviso, Deshacer lo restaura y el aviso se descarta solo a los 6 s', () => {
     vi.useFakeTimers();
-    render(<Harness />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    );
     const before = screen.getAllByRole('listitem').length;
     fireEvent.click(screen.getByTestId('remove-0-0'));
-    expect(screen.getByText(/^Quitaste /u)).toBeInTheDocument();
+    expect(screen.getAllByText(/^Quitaste /u).length).toBe(2);
     fireEvent.click(screen.getByTestId('undo-remove'));
     expect(screen.queryByText(/^Quitaste /u)).toBeNull();
     expect(screen.getAllByRole('listitem').length).toBe(before);
@@ -47,7 +55,11 @@ describe('Proposal', () => {
   });
 
   it('Cambiar abre alternativas y la barra solo tiene Otra opción y Aceptar', () => {
-    render(<Harness />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    );
     expect(screen.getByTestId('repi-another')).toBeInTheDocument();
     expect(screen.getByTestId('repi-accept')).toBeInTheDocument();
     expect(screen.getByTestId('repi-actions')).not.toContainElement(
