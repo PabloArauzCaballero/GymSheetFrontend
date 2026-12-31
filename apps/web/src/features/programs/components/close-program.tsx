@@ -11,6 +11,7 @@ import {
   programClosePrimaryOption,
   summarizeProgramClose,
 } from '@gymsheet/domain';
+import { ApiError } from '@/shared/api/api-error';
 import { Button } from '@/shared/components/ui/button';
 import { confirm, notify } from '@/shared/notifications';
 import { programKeys, routineV2Keys } from '@/features/routines-v2/keys';
@@ -57,7 +58,9 @@ export function CloseProgram({ program, weeks }: Readonly<{ program: Program; we
 
       {close.isError ? (
         <p className="rounded-[var(--radius-md)] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-text)]" role="alert">
-          {close.error.message || PROGRAM_CLOSE_COPY.errorFallback}
+          {close.error instanceof ApiError && close.error.kind === 'validation' && close.error.message
+            ? close.error.message
+            : PROGRAM_CLOSE_COPY.errorFallback}
         </p>
       ) : null}
 
@@ -85,7 +88,7 @@ export function CloseProgram({ program, weeks }: Readonly<{ program: Program; we
           {programCloseButtonLabel('CHOOSE_OTHER', PROGRAM_CLOSE_COPY.chooseOther.label, busy)}
         </Button>
         <Button
-          className="justify-self-start text-[var(--danger-text)]"
+          className="justify-self-start border-transparent text-[var(--danger-text)] hover:bg-transparent hover:underline"
           disabled={busy !== null}
           loading={busy === 'STOP'}
           onClick={async () => {
@@ -104,7 +107,6 @@ export function CloseProgram({ program, weeks }: Readonly<{ program: Program; we
           {programCloseButtonLabel('STOP', PROGRAM_CLOSE_COPY.stop.label, busy)}
         </Button>
       </div>
-      <p className="text-sm text-[var(--text-muted)]">{PROGRAM_CLOSE_COPY.subtitle}</p>
     </section>
   );
 }

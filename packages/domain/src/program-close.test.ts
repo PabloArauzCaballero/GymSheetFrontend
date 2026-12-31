@@ -24,7 +24,7 @@ describe("summarizeProgramClose", () => {
     const s = summarizeProgramClose([week(true), week(true), week(false), week(null)], []);
     expect(programCloseWeeksValue(s)).toBe("2 de 3");
     expect(programCloseLede(s)).toBe("Cumpliste 2 de 3 semanas.");
-    expect(programClosePendingNote(s)).toBe("1 semana sin cerrar no cuenta en tu contra.");
+    expect(programClosePendingNote(s)).toBe("1 semana pendiente de cerrar; no se tiene en cuenta.");
   });
   it("solo cuenta las metas con marca", () => {
     const s = summarizeProgramClose([], [goal("2026-12-01"), goal(null), goal(null, null)]);

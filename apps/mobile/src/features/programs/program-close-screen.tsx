@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { multiplierLabel } from '@gymsheet/hooks';
 import type { CloseAction } from '@gymsheet/types';
@@ -25,8 +26,8 @@ import { GoalProgress } from '@/features/programs/goal-progress';
 import { notify } from '@/notifications';
 import { colors, comfortableTouchTarget, radii, shadows, spacing } from '@/theme';
 
-/** Alto aproximado del pie fijo: el contenido deja este hueco para que no lo tape. */
-const FOOTER_SPACE = 180;
+/** Hueco inicial hasta medir el pie fijo; luego se usa su alto real. */
+const FOOTER_FALLBACK = 200;
 
 /**
  * «¿Qué sigue?» (RF-19). Nada se repite solo (D6). Jerarquía: una acción principal
@@ -52,6 +53,7 @@ export function ProgramCloseScreen() {
       void queryClient.invalidateQueries({ queryKey: ['routines'] });
     },
   });
+  const [footerHeight, setFooterHeight] = useState(FOOTER_FALLBACK);
   const busy = close.isPending ? (close.variables ?? null) : null;
 
   if (progress.isPending) {
@@ -91,6 +93,7 @@ export function ProgramCloseScreen() {
 
   const footer = (
     <View
+      onLayout={(event) => setFooterHeight(Math.ceil(event.nativeEvent.layout.height))}
       style={{
         gap: spacing.sm,
         padding: spacing.md,
@@ -125,6 +128,8 @@ export function ProgramCloseScreen() {
       <PressableScale
         accessibilityHint={PROGRAM_CLOSE_COPY.stop.hint}
         accessibilityLabel={PROGRAM_CLOSE_COPY.stop.label}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy !== null, busy: busy === 'STOP' }}
         disabled={busy !== null}
         haptic="none"
         onPress={confirmStop}
@@ -142,12 +147,7 @@ export function ProgramCloseScreen() {
     <ScrollScreen overlay={footer}>
       <BackLink />
       <ScreenHeader subtitle={programCloseLede(summary)} title={PROGRAM_CLOSE_COPY.title} />
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="headline">{programa.rutinaNombre ?? 'Programa'}</Text>
-        <Text tone="muted" variant="footnote">
-          {PROGRAM_CLOSE_COPY.subtitle}
-        </Text>
-      </View>
+      <Text variant="headline">{programa.rutinaNombre ?? 'Programa'}</Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <StatTile label="Semanas cumplidas" value={programCloseWeeksValue(summary)} />
         {summary.goalsTotal > 0 ? <StatTile label="Metas logradas" value={`${summary.goalsReached} de ${summary.goalsTotal}`} /> : null}
@@ -167,7 +167,7 @@ export function ProgramCloseScreen() {
           </View>
         </Card>
       ) : null}
-      <View style={{ height: FOOTER_SPACE }} />
+      <View style={{ height: footerHeight + spacing.md }} />
     </ScrollScreen>
   );
 }

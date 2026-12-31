@@ -58,7 +58,9 @@ export function programCloseWeeksValue(summary: ProgramCloseSummary): string {
 /** Nota bajo la ficha cuando hay semanas por cerrar; `null` si no hace falta. */
 export function programClosePendingNote(summary: ProgramCloseSummary): string | null {
   if (summary.pendingWeeks === 0) return null;
-  return `${plural(summary.pendingWeeks, 'semana sin cerrar no cuenta', 'semanas sin cerrar no cuentan')} en tu contra.`;
+  return summary.pendingWeeks === 1
+    ? '1 semana pendiente de cerrar; no se tiene en cuenta.'
+    : `${summary.pendingWeeks} semanas pendientes de cerrar; no se tienen en cuenta.`;
 }
 
 export type ProgramCloseOption = { action: CloseAction; label: string; hint: string };
@@ -80,8 +82,7 @@ export function programClosePrimaryOption(summary: ProgramCloseSummary): Program
 
 export const PROGRAM_CLOSE_COPY = {
   title: '¿Qué sigue?',
-  subtitle: 'Tus puntos y tus marcas se conservan elijas lo que elijas.',
-  chooseOther: { action: 'CHOOSE_OTHER', label: 'Elegir otra rutina', hint: 'Cierra este y te llevamos al catálogo.' },
+  chooseOther: { action: 'CHOOSE_OTHER', label: 'Elegir otra rutina', hint: 'Cierra este programa y vuelves a tus rutinas para elegir otra.' },
   stop: { action: 'STOP', label: 'Terminar programa', hint: 'Sin programa de pesas por ahora. Tu cardio, si lo tienes, sigue.' },
   stopConfirm: {
     title: '¿Terminar este programa?',
@@ -91,7 +92,7 @@ export const PROGRAM_CLOSE_COPY = {
   },
   busy: {
     REPEAT: 'Preparando tu programa…',
-    CHOOSE_OTHER: 'Abriendo el catálogo…',
+    CHOOSE_OTHER: 'Cerrando el programa…',
     STOP: 'Terminando…',
   } satisfies Record<CloseAction, string>,
   done: {
