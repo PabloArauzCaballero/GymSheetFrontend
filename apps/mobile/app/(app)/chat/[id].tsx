@@ -25,6 +25,18 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  CONVERSATIONS_HEADER_STALE_MS,
+  CONVERSATIONS_KEY,
+  CONVERSATIONS_PAGED_KEY,
+  conversationRowKey,
+  findCachedConversation,
+  markConversationsStale,
+  patchConversation,
+  refreshConversations,
+  removeConversation,
+} from '@/features/chat/conversations-cache';
+import { shrinkPickedImage } from '@/lib/shrink-picked-image';
 import { ChatComposer } from '@/features/chat/chat-composer';
 import type { AttachKind } from '@/features/chat/chat-attach-menu';
 import { ChatHeader } from '@/features/chat/chat-header';
@@ -61,7 +73,7 @@ import {
 } from '@/hooks/chat-pending';
 import { requestId } from '@/lib/request-id';
 import EmojiPicker from 'rn-emoji-keyboard';
-import type { ConversationSummary, Message, MessageReactionsUpdate } from '@gymsheet/schemas';
+import type { Message, MessageReactionsUpdate } from '@gymsheet/schemas';
 import {
   BUSINESS_CHAT_POLL_MS,
   accountKindOf,
@@ -193,9 +205,20 @@ export default function ChatThreadScreen() {
     enabled: Boolean(conversationId),
     refetchInterval: realtime ? false : BUSINESS_CHAT_POLL_MS.thread,
   });
+  // Cabecera desde la caché (M04): la fila sale de la lista que la bandeja ya
+  // trajo; solo si no hay nada (abrir desde una notificación) se pide la lista.
   const conversations = useQuery({
-    queryKey: ['chat', 'conversations'],
-    queryFn: () => chatService.listConversations(),
+    queryKey: conversationRowKey(conversationId),
+    queryFn: async () => {
+      const all = await chatService.listConversations();
+      queryClient.setQueryData(CONVERSATIONS_KEY, all);
+      return all.find((conversation) => conversation.conversationId === conversationId) ?? null;
+    },
+    initialData: () => findCachedConversation(queryClient, conversationId),
+    initialDataUpdatedAt: () => queryClient.getQueryState(CONVERSATIONS_KEY)?.dataUpdatedAt
+      ?? queryClient.getQueryState(CONVERSATIONS_PAGED_KEY)?.dataUpdatedAt,
+    staleTime: CONVERSATIONS_HEADER_STALE_MS,
+    enabled: Boolean(conversationId),
   });
   const readReceiptSettings = useQuery({
     queryKey: ['chat', 'read-receipts', conversationId],
@@ -272,9 +295,7 @@ export default function ChatThreadScreen() {
   const [revealedMedia, setRevealedMedia] = useState<Record<string, RevealedMedia>>({});
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
-  const otherConversation = conversations.data?.find(
-    (conversation) => conversation.conversationId === conversationId,
-  );
+  const otherConversation = conversations.data ?? undefined;
   const receiptPolicy = receiptPolicies[conversationId] ?? createReceiptPolicyState();
 
   function updateReceiptPolicy(
@@ -291,20 +312,19 @@ export default function ChatThreadScreen() {
 
   async function refreshReceiptPolicy(id: string) {
     const settingsKey = ['chat', 'read-receipts', id] as const;
-    const conversationsKey = ['chat', 'conversations'] as const;
+    const conversationsKey = conversationRowKey(id);
     const settingsCountBefore = queryClient.getQueryState(settingsKey)?.dataUpdateCount ?? 0;
     const conversationsCountBefore = queryClient.getQueryState(conversationsKey)?.dataUpdateCount ?? 0;
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['chat', 'read-receipts'] }),
       queryClient.invalidateQueries({ queryKey: conversationsKey }),
     ]);
+    markConversationsStale(queryClient);
     const refreshedSettings = queryClient.getQueryData<{ enabled: boolean }>(settingsKey);
-    const refreshedConversations = queryClient.getQueryData<Array<{
-      conversationId: string;
+    const summary = queryClient.getQueryData<{
       otherUserLastReadAt: string | null;
       otherUserReadReceiptsSinceAt: string | null;
-    }>>(conversationsKey);
-    const summary = refreshedConversations?.find((item) => item.conversationId === id);
+    } | null>(conversationsKey) ?? undefined;
     const sourceIsFresh =
       (queryClient.getQueryState(settingsKey)?.dataUpdateCount ?? 0) > settingsCountBefore &&
       (queryClient.getQueryState(conversationsKey)?.dataUpdateCount ?? 0) > conversationsCountBefore;
@@ -335,8 +355,10 @@ export default function ChatThreadScreen() {
 
   const setNickname = useMutation({
     mutationFn: (nickname: string | null) => chatService.setNickname(conversationId, nickname),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+    // El servidor ya devolvió lo guardado: se parcha la fila en vez de pedir la lista.
+    onSuccess: (_result, nickname) => {
+      patchConversation(queryClient, conversationId, { nickname });
+      markConversationsStale(queryClient);
     },
     onError: (error: Error) => notify.error(error.message),
   });
@@ -348,11 +370,7 @@ export default function ChatThreadScreen() {
   });
   /** El modo de mensajes temporales en la lista de conversaciones (de ahí lo leen la cabecera y la ficha). */
   function patchDisappearing(seconds: number | null) {
-    queryClient.setQueryData<ConversationSummary[]>(['chat', 'conversations'], (current) =>
-      current?.map((conversation) => conversation.conversationId === conversationId
-        ? { ...conversation, disappearingSeconds: seconds }
-        : conversation),
-    );
+    patchConversation(queryClient, conversationId, { disappearingSeconds: seconds });
   }
   const setDisappearing = useMutation({
     mutationFn: (seconds: number | null) => chatService.setDisappearing(conversationId, seconds),
@@ -361,7 +379,7 @@ export default function ChatThreadScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // El aviso llega por el socket; si el socket no estaba, el historial lo trae.
       void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', conversationId] });
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      markConversationsStale(queryClient);
     },
     onError: (error: Error) => notify.error(error.message),
   });
@@ -437,7 +455,8 @@ export default function ChatThreadScreen() {
         setRevealedMedia({});
         setViewerUri(null);
         queryClient.setQueryData(['chat', 'messages', conversationId], []);
-        void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+        removeConversation(queryClient, conversationId);
+        markConversationsStale(queryClient);
         notify.success('La conversación se cerró y el historial dejó de estar disponible.');
         return;
       }
@@ -478,7 +497,7 @@ export default function ChatThreadScreen() {
       void queryClient.cancelQueries({ queryKey: ['chat', 'messages', conversationId] });
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['chat', 'messages', conversationId] }),
-        queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] }),
+        Promise.resolve(markConversationsStale(queryClient)),
       ]);
     },
     (updated) => {
@@ -507,7 +526,7 @@ export default function ChatThreadScreen() {
           !deletedMessageIdsRef.current.has(updated.id),
         getDeletedMessageIds: () => deletedMessageIdsRef.current,
       });
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      markConversationsStale(queryClient);
     },
     { ...socketExtras, disabled: !realtime },
   );
@@ -529,6 +548,8 @@ export default function ChatThreadScreen() {
   useEffect(
     () => () => {
       void queryClient.invalidateQueries({ queryKey: pendingRepliesKey });
+      // La lista se vuelve a pedir UNA vez al salir, no por cada mensaje con el hilo abierto.
+      refreshConversations(queryClient);
     },
     [conversationId, queryClient],
   );
@@ -614,7 +635,7 @@ export default function ChatThreadScreen() {
       setHistoryAccessPending(false);
       resumeValidationRef.current = null;
     });
-    void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+    markConversationsStale(queryClient);
   }, [conversationId, history.data, history.error, liveMessages, olderMessages, queryClient, revealedMedia, viewerUri]);
 
   // Reconectar crea un socket nuevo que no pertenece a ninguna sala: sin
@@ -908,7 +929,7 @@ export default function ChatThreadScreen() {
         setDraft('');
       }
       void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', conversationId] });
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      markConversationsStale(queryClient);
     },
     onError: (error: Error) => notify.error(error.message),
   });
@@ -1078,6 +1099,24 @@ export default function ChatThreadScreen() {
     };
   }
 
+  /** Fotos a 1440 px antes de subir (M05); vídeo o fallo del reductor: el original. */
+  async function pickedFromShrunk(asset: ImagePicker.ImagePickerAsset, viewOnce = false): Promise<PickedMedia> {
+    const picked = pickedFrom(asset, viewOnce);
+    if (picked.kind !== 'image') return picked;
+    // Mientras se reduce la foto el compositor figura ocupado y no admite otra eleccion.
+    setSendingMedia(true);
+    const shrunk = await shrinkPickedImage({
+      uri: picked.uri,
+      name: picked.name,
+      mimeType: picked.mimeType,
+      ...(asset.width ? { width: asset.width } : {}),
+      ...(asset.height ? { height: asset.height } : {}),
+      ...(asset.fileSize ? { fileSize: asset.fileSize } : {}),
+    });
+    setSendingMedia(false);
+    return { ...picked, uri: shrunk.uri, name: shrunk.name, mimeType: shrunk.mimeType };
+  }
+
   async function pickFromGallery(viewOnce = false) {
     if (!canWrite) return;
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -1087,14 +1126,14 @@ export default function ChatThreadScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
-      quality: 0.85,
+      quality: 1,
       // HEIC no está entre los formatos que acepta el servidor: «compatible»
       // hace que iOS entregue JPEG / MP4.
       preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       videoMaxDuration: 120,
     });
     const asset = result.canceled ? null : result.assets?.[0];
-    if (asset) setPickedMedia(pickedFrom(asset, viewOnce));
+    if (asset) setPickedMedia(await pickedFromShrunk(asset, viewOnce));
   }
 
   async function pickFromCamera() {
@@ -1106,11 +1145,11 @@ export default function ChatThreadScreen() {
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images', 'videos'],
-      quality: 0.85,
+      quality: 1,
       videoMaxDuration: 120,
     });
     const asset = result.canceled ? null : result.assets?.[0];
-    if (asset) setPickedMedia(pickedFrom(asset));
+    if (asset) setPickedMedia(await pickedFromShrunk(asset));
   }
 
   async function sendPickedMedia({ caption, viewOnce }: { caption: string; viewOnce: boolean }) {
@@ -1266,7 +1305,7 @@ export default function ChatThreadScreen() {
         deletedMessageIdsRef.current.has(targetMessageId)
       ) return;
       applyLocalMessageVersion(targetConversationId, updated);
-      void queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      markConversationsStale(queryClient);
     } catch (error: unknown) {
       if (currentConversationRef.current === targetConversationId) {
         applyLocalMessageVersion(targetConversationId, original);

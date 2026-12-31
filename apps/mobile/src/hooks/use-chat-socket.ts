@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { messageSchema, type Message, type MessageReactionsUpdate } from '@gymsheet/schemas';
-import { env } from '@/config/env';
-import { chatService } from '@/api/services';
+import { acquireChatSocket } from './chat-socket-session';
 import type { MessageDeletedEvent } from './chat-message-deletion';
 import { isForActiveConversation } from './chat-socket-routing';
 
@@ -32,17 +31,10 @@ export type ChatSocketExtras = {
 };
 export type ReceiptUpdate = { conversationId: string; userId: string; deliveredAt?: string; readAt?: string; readFrom?: string | null; settingsChanged?: boolean; conversationRevoked?: boolean };
 
-/** `env.apiUrl` incluye el prefijo de la API (`/api/v1`); el socket conecta contra el origen solo. */
-function backendOrigin(): string {
-  return new URL(env.apiUrl).origin;
-}
-
 /**
- * Un socket por hilo de chat abierto, autenticado con un boleto de un solo
- * uso — igual que en la web, aunque el móvil ya tenga el JWT en
- * SecureStore: un único camino de autenticación en el gateway. `auth` como
- * función se re-ejecuta en cada intento de conexión, incluidas las
- * reconexiones automáticas de Socket.IO.
+ * Engancha un hilo al socket único de la sesión (ver `chat-socket-session`):
+ * cada hilo solo registra sus manejadores y se une/sale de su sala. El boleto y
+ * el handshake se pagan una vez por sesión, no por hilo.
  */
 export function useChatSocket(
   onMessage: (message: Message) => void,
@@ -90,49 +82,48 @@ export function useChatSocket(
 
   useEffect(() => {
     if (disabled) return;
-    const socket = io(`${backendOrigin()}/chat`, {
-      transports: ['websocket'],
-      auth: (callback: (data: object) => void) => {
-        chatService
-          .issueSocketTicket()
-          .then((ticket) => callback({ ticket: ticket.ticket }))
-          .catch(() => callback({}));
-      },
-    });
+    const { socket, release } = acquireChatSocket();
     socketRef.current = socket;
-    socket.on('connect', () => setConnectionState('connected'));
-    socket.on('disconnect', () => {
+    const handlers: Array<[string, (...args: never[]) => void]> = [];
+    const listen = <T,>(event: string, handler: (payload: T) => void) => {
+      socket.on(event, handler);
+      handlers.push([event, handler as (...args: never[]) => void]);
+    };
+    // El socket puede venir ya conectado (lo abrió otro hilo): no esperar a un `connect` que no llegará.
+    setConnectionState(socket.connected ? 'connected' : 'connecting');
+    listen('connect', () => setConnectionState('connected'));
+    listen('disconnect', () => {
       joinedConversationRef.current = null;
       setConnectionState('disconnected');
     });
-    socket.on('message:new', (message: Message) => {
+    listen('message:new', (message: Message) => {
       if (isForActiveConversation(message, activeConversationRef.current)) onMessageRef.current(message);
     });
-    socket.on('message:deleted', (event: MessageDeletedEvent) => {
+    listen('message:deleted', (event: MessageDeletedEvent) => {
       if (isForActiveConversation(event, activeConversationRef.current)) onMessageDeletedRef.current?.(event);
     });
-    socket.on('message:updated', (message: Message) => {
+    listen('message:updated', (message: Message) => {
       if (isForActiveConversation(message, activeConversationRef.current)) onMessageUpdatedRef.current?.(message);
     });
-    socket.on('message:reaction', (update: MessageReactionsUpdate) => {
+    listen('message:reaction', (update: MessageReactionsUpdate) => {
       if (isForActiveConversation(update, activeConversationRef.current)) extrasRef.current?.onReaction?.(update);
     });
-    socket.on('typing:update', (update: TypingUpdate) => {
+    listen('typing:update', (update: TypingUpdate) => {
       if (isForActiveConversation(update, activeConversationRef.current)) extrasRef.current?.onTyping?.(update);
     });
-    socket.on('presence:update', (presence: PresenceUpdate) => onPresenceRef.current?.(presence));
-    socket.on('message:delivered', (receipt: { conversationId: string; userId: string; deliveredAt: string }) => {
+    listen('presence:update', (presence: PresenceUpdate) => onPresenceRef.current?.(presence));
+    listen('message:delivered', (receipt: { conversationId: string; userId: string; deliveredAt: string }) => {
       if (isForActiveConversation(receipt, activeConversationRef.current)) onReceiptRef.current?.(receipt);
     });
-    socket.on('message:read', (receipt: { conversationId: string; userId: string; readAt: string; readFrom?: string | null }) => {
+    listen('message:read', (receipt: { conversationId: string; userId: string; readAt: string; readFrom?: string | null }) => {
       if (isForActiveConversation(receipt, activeConversationRef.current)) onReceiptRef.current?.(receipt);
     });
-    socket.on('read-receipts:changed', (receipt: { conversationId: string; userId: string; version?: number }) => {
+    listen('read-receipts:changed', (receipt: { conversationId: string; userId: string; version?: number }) => {
       if (isForActiveConversation(receipt, activeConversationRef.current)) {
         onReceiptRef.current?.({ ...receipt, settingsChanged: true });
       }
     });
-    socket.on('conversation:revoked', (event: { conversationId: string; byUserId: string }) => {
+    listen('conversation:revoked', (event: { conversationId: string; byUserId: string }) => {
       if (isForActiveConversation(event, activeConversationRef.current)) {
         onReceiptRef.current?.({ conversationId: event.conversationId, userId: event.byUserId, conversationRevoked: true });
       }
@@ -143,7 +134,8 @@ export function useChatSocket(
       if (joinedConversationId) {
         socket.emit('conversation:leave', { conversationId: joinedConversationId });
       }
-      socket.disconnect();
+      for (const [event, handler] of handlers) socket.off(event, handler as never);
+      release();
       socketRef.current = null;
       activeConversationRef.current = null;
       joinedConversationRef.current = null;

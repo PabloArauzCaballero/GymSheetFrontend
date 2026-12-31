@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Card, Divider, ScrollScreen, ScreenHeader, Section } from '@/components
 import { CHAT_ROW_TEXT_INSET, ChatConversationRow } from '@/components/chat-conversation-row';
 import { PersonAvatar } from '@/components/person-avatar';
 import { Button } from '@/components/ui';
+import { CONVERSATIONS_PAGED_KEY, CONVERSATIONS_PAGE_SIZE } from '@/features/chat/conversations-cache';
 import { PressableScale } from '@/components/motion';
 import { EmptyState, ErrorState, Skeleton } from '@/components/feedback';
 import { EmailVerificationBanner } from '@/features/email-verification/email-verification-banner';
@@ -228,16 +229,21 @@ function TextTabs<T extends string>({
 
 function GeneralTab() {
   const router = useRouter();
-  const conversations = useQuery({
-    queryKey: ['chat', 'conversations'],
-    queryFn: () => chatService.listConversations(),
+  // Paginada con cursor (M01): la bandeja principal trae 30 filas, no toda la historia.
+  const conversations = useInfiniteQuery({
+    queryKey: CONVERSATIONS_PAGED_KEY,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      chatService.listConversationsPage({ limit: CONVERSATIONS_PAGE_SIZE, cursor: pageParam }),
+    getNextPageParam: (last) => last.nextCursor,
   });
+  const rows = conversations.data?.pages.flatMap((page) => page.items) ?? [];
 
   if (conversations.isPending) return <Skeleton height={200} />;
   if (conversations.isError) {
     return <ErrorState error={conversations.error} onRetry={() => void conversations.refetch()} />;
   }
-  if (!conversations.data?.length) {
+  if (!rows.length) {
     return (
       <EmptyState
         icon="chatbubbles-outline"
@@ -258,7 +264,7 @@ function GeneralTab() {
   }
   return (
     <View>
-      {conversations.data.map((conversation, index) => (
+      {rows.map((conversation, index) => (
         <View key={conversation.conversationId}>
           {/* Separador alineado con el texto, no con el avatar: el ojo lee
               filas, y una raya a todo el ancho corta las caras. */}
@@ -273,6 +279,15 @@ function GeneralTab() {
           />
         </View>
       ))}
+      {conversations.hasNextPage ? (
+        <Button
+          label="Ver más conversaciones"
+          loading={conversations.isFetchingNextPage}
+          onPress={() => void conversations.fetchNextPage()}
+          style={{ marginTop: spacing.sm }}
+          variant="secondary"
+        />
+      ) : null}
     </View>
   );
 }

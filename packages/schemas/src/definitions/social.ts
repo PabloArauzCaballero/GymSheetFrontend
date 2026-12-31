@@ -226,6 +226,13 @@ export const conversationSummarySchema = z.object({
 });
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 
+/** `GET /me/conversations?limit=…&cursor=…` (paginación opt-in): `nextCursor` opaco, `null` en la última página. */
+export const conversationPageSchema = z.object({
+  items: z.array(conversationSummarySchema),
+  nextCursor: z.string().nullable(),
+});
+export type ConversationPage = z.infer<typeof conversationPageSchema>;
+
 /**
  * `GET /me/conversations/pending-replies`: matches cuyo último mensaje es de la
  * otra persona (o sin mensajes aún). Solo trae al que más espera, y solo su
