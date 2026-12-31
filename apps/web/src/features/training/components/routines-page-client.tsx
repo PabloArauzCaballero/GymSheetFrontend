@@ -20,7 +20,6 @@ import {
   SkeletonPageHeader,
   SkeletonScreen,
 } from '@/shared/components/feedback/skeleton';
-import { RepiCard } from '@/features/nudge/components/repi-card';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { Section } from '@/shared/components/mobile/section';
 import { Badge } from '@/shared/components/ui/badge';
@@ -31,6 +30,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { RoutineImportDialog } from './routine-import-dialog';
+import { DownloadProgressDialog } from '@/features/routine-progress-export/components/download-progress-dialog';
 import { WeekPlan } from './week-plan';
 import { useRouter } from 'next/navigation';
 
@@ -106,8 +106,10 @@ export function RoutinesPageClient() {
       <PageHeader
         tutorialId="page:routines"
         actions={
-          <div className="flex flex-wrap gap-2" data-tutorial-id="routines:actions">
+          // Four actions: capped so they wrap instead of pushing over the title.
+          <div className="flex flex-wrap gap-2 sm:max-w-[36rem] sm:justify-end" data-tutorial-id="routines:actions">
             <RoutineImportDialog />
+            <DownloadProgressDialog />
             {publicEnv.routinesV2 ? (
               <ButtonLink href="/routines/new" variant="primary">
                 <Plus className="size-4" />
@@ -175,8 +177,6 @@ export function RoutinesPageClient() {
         description="Construye tus planes de entrenamiento reutilizables."
         title="Rutinas"
       />
-      {/* Repi: qué toca hoy. */}
-      <RepiCard here="routines" />
 
       {/* Como el móvil: sin nada asignado no hay semana que enseñar (y un «Hoy: descanso»
           desmentía a Repi, que con la semana vacía cuenta cualquier día como día de entreno). */}

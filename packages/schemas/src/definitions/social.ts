@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { progressionBadgeSchema } from './progression';
 import { discoveryIntentsSchema, socialAboutSchema } from './social-profile';
+import { gymBadgeSchema } from './affiliations';
 
 /**
  * Contratos de la capa social: solicitudes de conexión entre socios, estado
@@ -129,6 +130,8 @@ export const gymDirectoryEntrySchema = z.object({
   levelCode: z.string().nullable(),
   /** The "Conocer" answers. Absent from older backends. */
   about: socialAboutSchema.optional(),
+  /** «Socio de X» (ADR-0027): a confirmed membership the person shows; absent from older backends. */
+  gymBadge: gymBadgeSchema.nullable().optional(),
 });
 export type GymDirectoryEntry = z.infer<typeof gymDirectoryEntrySchema>;
 
@@ -185,6 +188,10 @@ export type UndoSwipeResult = z.infer<typeof undoSwipeResultSchema>;
 export const systemConversationKinds = ['CORPORATE'] as const;
 export type SystemConversationKind = (typeof systemConversationKinds)[number];
 
+/** DIRECT (two persons), SYSTEM (REPP support) or BUSINESS (a person with a business, ADR-0023). */
+export const conversationKinds = ['DIRECT', 'SYSTEM', 'BUSINESS'] as const;
+export type ConversationKind = (typeof conversationKinds)[number];
+
 export const conversationSummarySchema = z.object({
   conversationId: z.string().uuid(),
   otherUserId: z.string().uuid(),
@@ -204,6 +211,10 @@ export const conversationSummarySchema = z.object({
   /** `false` en un chat de sistema de solo lectura: el compositor debe ocultarse. */
   canWrite: z.boolean(),
   systemKind: z.enum(systemConversationKinds).nullable(),
+  /** Optional before 8f (read it via `conversationKindOf`). BUSINESS: its listing (`null` otherwise); `businessClosed` = read-only (ADR-0028). */
+  kind: z.enum(conversationKinds).optional(),
+  businessEntityId: z.string().uuid().nullable().optional(),
+  businessClosed: z.boolean().optional(),
   /** Apodo propio para esta conversación (privado), o `null` si no se puso ninguno. */
   nickname: z.string().nullable(),
   /** Cursores del otro participante: comparar contra `createdAt` de los mensajes propios para pintar el check. */

@@ -1,12 +1,13 @@
 'use client';
 
 import { exerciseOriginLabel, exerciseStatusLabel, exerciseTypeLabel } from '@/features/exercises/origin-labels';
-import { bodyPartLabelEs, exerciseGroupLabelEs, muscleLabelEs, selectExerciseVideo } from '@gymsheet/domain';
+import { bodyPartLabelEs, exerciseGroupLabelEs, muscleLabelEs, selectExerciseMediaCredits, selectExerciseVideo } from '@gymsheet/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Dumbbell, Heart, Pencil, Play, Target, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { confirm, notify } from '@/shared/notifications';
 import { exerciseService } from '@/features/exercises/services/exercise-service';
+import { ExerciseMediaCredits } from './exercise-media-credits';
 import { ExerciseMediaManager } from '@/features/exercises/components/exercise-media-manager';
 import { ExerciseSocial } from '@/features/exercises/components/exercise-social';
 import { ExerciseMuscles } from '@/features/anatomy/components/exercise-muscles';
@@ -22,12 +23,12 @@ import {
 import { Badge } from '@/shared/components/ui/badge';
 import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/card';
+import { ExerciseVideoCard } from '@/features/exercises/components/youtube-player';
 import { DomainImage } from '@/shared/components/media/domain-image';
 
 /**
  * Cuando la ficha se abre desde el asistente de rutinas, el botón fijo inferior
- * añade (o quita) el ejercicio del día que se está editando, y «Volver» regresa
- * al asistente. Sin esto la ficha es la de la biblioteca de siempre.
+ * añade (o quita) el ejercicio del día que se edita y «Volver» regresa al asistente.
  */
 export type DetailPick = { added: boolean; onToggle: () => void; backHref: string };
 
@@ -151,11 +152,8 @@ export function ExerciseDetail({
         <div className="panel overflow-hidden">
           <div className="grid aspect-video place-items-center border-b border-[var(--border-subtle)] bg-[var(--surface-low)]">
             {video ? (
-              /* Sin `autoPlay`: la reproducción la pide quien mira. Eso respeta
-                 «reducir movimiento» sin ramas extra y evita gastar 1,9 MB de
-                 datos móviles a quien solo venía a leer la técnica.
-                 `preload="none"` deja la ficha en el póster (0,12 MB) hasta que
-                 se pulsa play; el navegador elige WebM o MP4 entre las fuentes. */
+              /* Sin `autoPlay` (respeta «reducir movimiento» y ahorra datos);
+                 `preload="none"` deja la ficha en el póster hasta pulsar play. */
               <video
                 aria-label={video.altText}
                 className="size-full object-cover"
@@ -183,6 +181,7 @@ export function ExerciseDetail({
               <Dumbbell className="size-14 text-[var(--text-disabled)]" />
             )}
           </div>
+          <ExerciseMediaCredits credits={selectExerciseMediaCredits(item.media)} />
           <div className="p-6 sm:p-8">
             <div className="flex flex-wrap gap-2">
               <Badge tone="success">{exerciseStatusLabel(item.estado)}</Badge>
@@ -249,6 +248,7 @@ export function ExerciseDetail({
           )}
         </div>
       </section>
+      {item.videos?.length ? <ExerciseVideoCard exerciseName={item.nombreEs ?? item.nombre} videos={item.videos} /> : null}
       <section className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader title="Instrucciones" />

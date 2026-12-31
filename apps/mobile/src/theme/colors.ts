@@ -26,6 +26,8 @@ const staticColors = {
   borderSubtle: neutral.borderSubtle,
   border: neutral.border,
   borderControl: neutral.borderControl,
+  chipSelectedBg: neutral.chipSelectedBg,
+  chipSelectedInk: neutral.chipSelectedInk,
   text: neutral.text,
   textSecondary: neutral.textSecondary,
   textMuted: neutral.textMuted,

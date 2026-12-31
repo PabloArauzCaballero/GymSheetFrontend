@@ -21,6 +21,7 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_ENVIRONMENT": "staging",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://gymsheet-frontend.taila8f993.ts.net",
         "EXPO_PUBLIC_API_URL": "https://repp.api.test.arauzsoftware.com/api/v1",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "CLEARTEXT_DOMAINS": "161.97.85.216.sslip.io"
@@ -34,6 +35,7 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_ENVIRONMENT": "production",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://gymsheet-frontend.taila8f993.ts.net",
         "EXPO_PUBLIC_API_URL": "https://gymsheet-backend.taila8f993.ts.net/api/v1",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
@@ -44,6 +46,7 @@
       "channel": "preview",
       "env": {
         "EXPO_PUBLIC_ENVIRONMENT": "staging",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://gymsheet-frontend.taila8f993.ts.net",
         "EXPO_PUBLIC_API_URL": "https://repp.api.test.arauzsoftware.com/api/v1",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "CLEARTEXT_DOMAINS": "161.97.85.216.sslip.io",
@@ -54,6 +57,7 @@
       "extends": "preview",
       "env": {
         "EXPO_PUBLIC_ENVIRONMENT": "staging",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://gymsheet-frontend.taila8f993.ts.net",
         "EXPO_PUBLIC_API_URL": "https://repp.api.test.arauzsoftware.com/api/v1",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "CLEARTEXT_DOMAINS": "161.97.85.216.sslip.io",

@@ -289,6 +289,7 @@ export function SegmentedPill<T extends string>({
   renderItem,
   gap = 0,
   fill = false,
+  itemHitSlop,
 }: {
   options: readonly { value: T; accessibilityLabel?: string }[];
   /** Las opciones se reparten el ancho a partes iguales (pestañas). */
@@ -301,6 +302,8 @@ export function SegmentedPill<T extends string>({
   style?: StyleProp<ViewStyle>;
   /** Cada opción: tamaño y alineación del contenido. */
   itemStyle?: StyleProp<ViewStyle>;
+  /** Zona de toque extra de cada opción (para controles de menos de 44). */
+  itemHitSlop?: number | Insets;
   renderItem: (option: { value: T }, active: boolean) => ReactNode;
   gap?: number;
 }) {
@@ -370,6 +373,7 @@ export function SegmentedPill<T extends string>({
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 haptic={active ? 'none' : 'selection'}
+                hitSlop={itemHitSlop}
                 onPress={() => onChange(option.value)}
                 style={itemStyle}
               >
@@ -489,7 +493,7 @@ const SMALL = 1.028;
  *
  * Todos los chips laten a la vez, sin desfase: es lo mismo que hace la web, y
  * la simetria entre las dos plataformas es la que permite decir «los chips de
- * GymSheet laten asi» en vez de describir dos comportamientos distintos.
+ * REPP laten asi» en vez de describir dos comportamientos distintos.
  */
 export function Heartbeat({
   children,

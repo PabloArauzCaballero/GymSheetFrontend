@@ -3,13 +3,13 @@ import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
 import { StyleSheet } from 'react-native';
 import { useReduceMotion } from '@/notifications/use-reduce-motion';
-import { colors, iconSizes, minTouchTarget, motion, radii, spacing } from '@/theme';
+import { colors, controlHeights, hitSlopFor, iconSizes, motion, radii, spacing } from '@/theme';
 
 /**
- * Chip de filtro (C8.1: nunca en acento). Lo elegido se invierte —relleno
- * claro con texto oscuro, 17:1— y lleva un ✓, así que se distingue por la forma
- * y no solo por el color; se anuncia con `selected`. Lo demás va en una
- * superficie suave con realce. 40 de alto con 2 de `hitSlop` arriba y abajo.
+ * Chip de filtro (C8.1: nunca en acento). Lo elegido va en gris neutro
+ * (`chipSelectedBg`, tinta 9:1) con contorno y ✓, así que se distingue por la
+ * forma y no solo por el color; se anuncia con `selected`. Lo demás va en una
+ * superficie suave. 32 de alto (`controlHeights.sm`) con `hitSlop` hasta 44.
  */
 export function FilterChip({
   label,
@@ -34,20 +34,20 @@ export function FilterChip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       haptic="selection"
-      hitSlop={{ top: 2, bottom: 2 }}
+      hitSlop={hitSlopFor(controlHeights.sm)}
       onPress={onPress}
       scaleTo={0.96}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: spacing.xs + 2,
-        minHeight: minTouchTarget - 4,
-        paddingHorizontal: spacing.md,
+        gap: spacing.xs,
+        height: controlHeights.sm,
+        paddingHorizontal: spacing.smd,
         borderRadius: radii.full,
         borderCurve: 'continuous',
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: selected ? colors.text : colors.border,
-        backgroundColor: selected ? colors.text : colors.surfaceLow,
+        borderColor: selected ? colors.borderControl : colors.border,
+        backgroundColor: selected ? colors.chipSelectedBg : colors.surfaceLow,
         // El relleno VIAJA de un estado a otro en vez de saltar (transición
         // CSS de Reanimated, en el hilo de UI). Con «Reducir movimiento», nada.
         transitionProperty: ['backgroundColor', 'borderColor'],
@@ -59,13 +59,13 @@ export function FilterChip({
       {glyph ? (
         <Ionicons
           accessibilityElementsHidden
-          color={selected ? colors.background : colors.textMuted}
+          color={selected ? colors.chipSelectedInk : colors.textMuted}
           importantForAccessibility="no-hide-descendants"
           name={glyph}
           size={iconSizes.sm}
         />
       ) : null}
-      <Text strong style={selected ? { color: colors.background } : undefined} tone="secondary" variant="subhead">
+      <Text strong style={selected ? { color: colors.chipSelectedInk } : undefined} tone="secondary" variant="subhead">
         {label}
       </Text>
     </PressableScale>

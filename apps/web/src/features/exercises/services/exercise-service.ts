@@ -26,6 +26,8 @@ export type ExerciseFilters = {
   targetMuscle?: string;
   /** Sólo los favoritos de quien pregunta (privados). */
   favoritos?: boolean;
+  /** `catalogo`: imagen primero y luego por nombre (el catálogo completo en reposo). */
+  orden?: 'catalogo';
   dataSource?: 'CUSTOM' | 'EXERCISES_DATASET';
 };
 

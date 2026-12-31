@@ -160,3 +160,12 @@ for (const tenant of Object.values(tenantCatalog)) {
     assert.ok(contrastRatio(neutral.textMuted, mixHex(neutral.surfaceHigh, neutral.background, 0.94)) >= TEXT_AA, 'Tu lectura');
   });
 }
+
+test('chip seleccionado en gris: tinta AA sobre su relleno y contorno visible contra el lienzo', () => {
+  const ink = contrastRatio(neutral.chipSelectedInk, neutral.chipSelectedBg);
+  assert.ok(ink >= TEXT_AA, `chipSelectedInk sobre chipSelectedBg: ${ink.toFixed(2)}:1`);
+  const edge = contrastRatio(neutral.borderControl, neutral.background);
+  assert.ok(edge >= NON_TEXT_AA, `borderControl sobre lienzo: ${edge.toFixed(2)}:1`);
+  // El texto atenuado de un chip sin elegir también se lee sobre su superficie.
+  assert.ok(contrastRatio(neutral.textMuted, neutral.surfaceLow) >= TEXT_AA, 'chip sin elegir');
+});

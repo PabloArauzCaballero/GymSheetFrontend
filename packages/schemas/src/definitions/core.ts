@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { consoleLogger } from '@gymsheet/observability';
 import { equipmentStatuses, equipmentTypes, trainingGoals, userRoles } from '@gymsheet/types';
 
 export const problemSchema = z.object({
@@ -158,6 +159,60 @@ export const exerciseMediaSchema = z
   })
   .passthrough();
 
+export type ExerciseMediaItem = z.infer<typeof exerciseMediaSchema>;
+
+/**
+ * Medios de un ejercicio, tolerantes por elemento: un medio que no encaja en
+ * `exerciseMediaSchema` (p. ej. un `provider` desconocido) se descarta y se
+ * avisa por el logger, en vez de tumbar con «Respuesta no válida» la rutina y
+ * la página entera que lo contienen. Cada medio que queda sigue validado
+ * estrictamente; si lo que llega no es una lista, sí es un error. El aviso
+ * lleva solo recuentos y la ruta/código del fallo, nunca URLs ni textos.
+ */
+export const exerciseMediaListSchema = z.array(z.unknown()).transform((items): ExerciseMediaItem[] => {
+  const kept: ExerciseMediaItem[] = [];
+  const issues: Array<{ index: number; path: string; code: string }> = [];
+  items.forEach((item, index) => {
+    const parsed = exerciseMediaSchema.safeParse(item);
+    if (parsed.success) kept.push(parsed.data);
+    else for (const issue of parsed.error.issues) issues.push({ index, path: issue.path.join('.'), code: issue.code });
+  });
+  if (kept.length < items.length) {
+    consoleLogger.warn('schema.exercise_media_dropped', { dropped: items.length - kept.length, kept: kept.length, issues });
+  }
+  return kept;
+});
+
+/** Id de YouTube: 11 caracteres de `[A-Za-z0-9_-]`. Nada más llega a una URL de incrustación. */
+const youtubeVideoId = z.string().regex(/^[A-Za-z0-9_-]{11}$/u);
+
+export const exerciseVideoSchema = z
+  .object({
+    id: z.string(),
+    videoId: youtubeVideoId,
+    language: z.enum(['es', 'en']),
+    title: z.string().nullable().default(null),
+    channelName: z.string(),
+    // Solo https: el enlace de crédito se abre fuera de la app.
+    channelUrl: z.string().url().refine((value) => value.startsWith('https://'), 'https requerido'),
+    startSeconds: z.number().int().nullable().default(null),
+    endSeconds: z.number().int().nullable().default(null),
+  })
+  .passthrough();
+
+/**
+ * Vídeos de un ejercicio, tolerantes por elemento (como `exerciseMediaListSchema`):
+ * un vídeo con forma inesperada se descarta en silencio en vez de tumbar la ficha.
+ */
+export const exerciseVideoListSchema = z.array(z.unknown()).transform((items) => {
+  const kept: Array<z.infer<typeof exerciseVideoSchema>> = [];
+  for (const item of items) {
+    const parsed = exerciseVideoSchema.safeParse(item);
+    if (parsed.success) kept.push(parsed.data);
+  }
+  return kept;
+});
+
 export const ratingSummarySchema = z.object({
   promedio: z.number().nullable(),
   total: z.number().int(),
@@ -198,7 +253,8 @@ export const exerciseSchema = z
     instructionSteps: z.record(z.string(), z.array(z.string())),
     metadata: z.record(z.string(), z.unknown()),
     equipment: z.array(equipmentSchema),
-    media: z.array(exerciseMediaSchema),
+    media: exerciseMediaListSchema,
+    videos: exerciseVideoListSchema.optional(),
     meGustaTotal: z.number().int().default(0),
     valoracion: ratingSummarySchema.default({ promedio: null, total: 0 }),
     estadoModeracion: z.string().default('VISIBLE'),

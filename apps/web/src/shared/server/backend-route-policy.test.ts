@@ -11,8 +11,6 @@ const allowedCases: Array<[string[], string]> = [
   ],
   [['notifications', 'preferences', 'me'], '/notifications/preferences/me'],
   [['admin', 'media'], '/admin/media'],
-  [['admin', 'membership', 'staff-users'], '/admin/membership/staff-users'],
-  [['admin', 'membership', 'staff'], '/admin/membership/staff'],
   [['me', 'progression'], '/me/progression'],
   [['programs', 'active'], '/programs/active'],
   // Auditoría 2026-11-09: rutas que la web llamaba y el BFF rechazaba.
@@ -35,7 +33,7 @@ const allowedCases: Array<[string[], string]> = [
   [['business', 'me', 'media', 'COVER'], '/business/me/media/COVER'],
   [['public', 'handles', 'top.fitness_bo'], '/public/handles/top.fitness_bo'],
   [['public', 'handles', '@Top.Fit', 'availability'], '/public/handles/%40Top.Fit/availability'],
-  [['admin', 'users', id, 'close'], `/admin/users/${id}/close`],
+  [['admin', 'users'], '/admin/users'],
   // Franja 8b: the business KYC and REPP's console.
   [['business', 'me', 'phone', 'verify', 'request'], '/business/me/phone/verify/request'],
   [['business', 'me', 'kyc'], '/business/me/kyc'],
@@ -55,6 +53,9 @@ const allowedCases: Array<[string[], string]> = [
   [['public', 'directory', 'listings'], '/public/directory/listings'],
   [['public', 'directory', 'listings', id], `/public/directory/listings/${id}`],
   [['public', 'directory', 'profiles', '@topfit'], '/public/directory/profiles/%40topfit'],
+  // Franja 8f: a person opens a chat with a business; the business blocks a person.
+  [['me', 'business-conversations'], '/me/business-conversations'],
+  [['business', 'me', 'conversations', id, 'block'], `/business/me/conversations/${id}/block`],
   [['admin', 'business', 'listings'], '/admin/business/listings'],
   [['admin', 'business', 'listings', id, 'reject'], `/admin/business/listings/${id}/reject`],
   [['admin', 'moderation', 'cases', 'BUSINESS_LISTING', id], `/admin/moderation/cases/BUSINESS_LISTING/${id}`],
@@ -127,16 +128,9 @@ const allowedCases: Array<[string[], string]> = [
   // F4: push web. Sin estas dos el navegador no puede ni preguntar si hay push.
   [['notifications', 'push', 'web-config'], '/notifications/push/web-config'],
   [['notifications', 'device-tokens'], '/notifications/device-tokens'],
-  // H01 (docs/refactor-profesional/trabajo/HALLAZGOS.md): auditoría, permisos,
-  // moderación y reportar contenido nunca habían llegado a este allowlist.
+  // H01 (docs/refactor-profesional/trabajo/HALLAZGOS.md): auditoría, moderación
+  // y reportar contenido nunca habían llegado a este allowlist.
   [['admin', 'audit'], '/admin/audit'],
-  [['admin', 'permissions', 'me'], '/admin/permissions/me'],
-  [['admin', 'permissions', 'catalog'], '/admin/permissions/catalog'],
-  [['admin', 'permissions', id], `/admin/permissions/${id}`],
-  [
-    ['admin', 'permissions', id, 'admin-access:manage'],
-    `/admin/permissions/${id}/admin-access%3Amanage`,
-  ],
   [['admin', 'moderation', 'queue'], '/admin/moderation/queue'],
   [
     ['admin', 'moderation', 'cases', 'CHAT_MESSAGE', id],
@@ -183,10 +177,17 @@ const allowedCases: Array<[string[], string]> = [
 ];
 const blockedCases: Array<[string[]]> = [
   [['admin', 'access', 'mock', 'events']],
+  // Retired in franja 8e (backend ADR-0026): these two were allowed before.
+  [['admin', 'membership', 'staff-users']],
+  [['admin', 'membership', 'staff']],
   [['admin', 'unknown']],
   [['..', 'secrets']],
   [['gateway', 'events']],
   [['admin', 'media', id]],
+  // A block needs a UUID, and the business has no list of its own outside `/me/conversations`.
+  [['business', 'me', 'conversations', 'abc', 'block']],
+  [['business', 'me', 'conversations']],
+  [['me', 'business-conversations', id]],
   // Business routes outside the 8a contract, and a handle with a slash.
   [['business', 'signup']],
   [['business', 'me', 'media', 'GALLERY']],
@@ -204,9 +205,14 @@ const blockedCases: Array<[string[]]> = [
   [['admin', 'business', 'kyc', id, 'approve']],
   [['admin', 'business', 'blocklist']],
   [['admin', 'business', 'handles', 'reservations']],
-  // Only `close` on a UUID under `/admin/users`, nothing else of that prefix.
+  // Only the account search under `/admin/users`: the staff closure left with 7d (ADR-0029).
   [['admin', 'users', id]],
-  [['admin', 'users', 'not-a-uuid', 'close']],
+  [['admin', 'users', id, 'close']],
+  // Franja 7d: the permission catalog left the backend; nothing under `/admin/permissions` passes.
+  [['admin', 'permissions', 'me']],
+  [['admin', 'permissions', 'catalog']],
+  [['admin', 'permissions', id]],
+  [['admin', 'permissions', id, 'admin-access:manage']],
   // `targetKind` es el enum cerrado de moderación, no un comodín.
   [['admin', 'moderation', 'cases', 'BOGUS_KIND', id]],
   // Moderators are addressed by UUID only, and nothing else lives under `/admin/platform`.
@@ -273,6 +279,7 @@ describe('isNoStoreBackendPath', () => {
     expect(isNoStoreBackendPath('/admin/business/kyc/queue')).toBe(true);
     expect(isNoStoreBackendPath('/business/me')).toBe(false);
   });
+
 });
 
 describe('anonymous public marketplace reads (franja 8c)', () => {

@@ -106,7 +106,7 @@ export const routinesAndPlans: TutorialDefinition = {
     {
       id: 'create',
       title: 'Crea o importa',
-      description: 'Crea una rutina nueva o impórtala desde un archivo.',
+      description: 'Crea una rutina nueva o, en el móvil, abre «Más» para importarla desde un archivo.',
       route: '/routines',
       target: 'routines:actions',
       placement: 'bottom',

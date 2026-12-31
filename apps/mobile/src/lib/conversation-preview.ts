@@ -22,8 +22,7 @@ type PreviewInput = {
  * «sin mensajes» next to a pinned chat you can't write in reads like a bug.
  */
 const EMPTY_SYSTEM_PREVIEW: Record<string, string> = {
-  CORPORATE: 'Novedades y avisos de GymSheet.',
-  TENANT_ADMIN: 'Avisos de la administración de tu gimnasio.',
+  CORPORATE: 'Novedades y avisos de REPP.',
 };
 
 const ICON_BY_TYPE: Record<string, string> = {

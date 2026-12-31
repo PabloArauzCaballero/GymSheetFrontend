@@ -43,6 +43,20 @@ export const minTouchTarget = 44;
 /** Objetivo táctil de la casa para la acción principal y el entrenamiento. */
 export const comfortableTouchTarget = 48;
 
+/**
+ * Altos de control: tres escalones (antes convivían 40/44/48/52).
+ * `sm` chip de filtro · `md` botón de filtro, búsqueda y segmentado ·
+ * `lg` acción principal. Por debajo de 44 la zona de toque se completa con
+ * `hitSlop` (ver `hitSlopFor`), no con más alto visual.
+ */
+export const controlHeights = { sm: 32, md: 40, lg: 48 } as const;
+
+/** `hitSlop` que lleva un control de `height` hasta el objetivo táctil de 44. */
+export function hitSlopFor(height: number) {
+  const extra = Math.max(0, Math.ceil((minTouchTarget - height) / 2));
+  return { top: extra, bottom: extra };
+}
+
 /** Tamaños de icono: cada icono elige uno de estos. */
 export const iconSizes = {
   xs: 12,
@@ -51,6 +65,12 @@ export const iconSizes = {
   lg: 24,
   xl: 32,
   '2xl': 40,
+  /**
+   * 3D icon tile of the Comunidad «⋯» sheet. Coupled to `ICON_SIZE` in
+   * `scripts/render-community-icons.mjs`: the PNGs are rendered at exactly
+   * this size (@1x/@2x/@3x). Change both together and re-run the script.
+   */
+  tile: 56,
 } as const;
 
 /** Tamaños de miniatura de ejercicio (C8.1). */

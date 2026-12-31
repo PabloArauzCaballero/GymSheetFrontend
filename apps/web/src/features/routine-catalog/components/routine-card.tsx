@@ -56,7 +56,7 @@ export function RoutineCard({
       data-testid={`routine-card-${routine.id}`}
       href={`/routines/${routine.id}`}
     >
-      <div className="relative aspect-[3/2] overflow-hidden" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
+      <div className="relative aspect-[2/1] overflow-hidden sm:aspect-[3/2]" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
         {routine.portadaUrl ? (
           <DomainImage alt="" className="size-full object-cover" src={routine.portadaUrl} />
         ) : (

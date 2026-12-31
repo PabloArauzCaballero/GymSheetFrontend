@@ -1,15 +1,15 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { HeartPulse, Plus } from 'lucide-react';
+import { Ellipsis, HeartPulse, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RepiCard } from '@/features/nudge/components/repi-card';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { Section } from '@/shared/components/mobile/section';
-import { ButtonLink } from '@/shared/components/ui/button';
-import { ChoiceChip } from '@/shared/components/ui/choice-chip';
+import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { RoutineImportDialog } from '@/features/training/components/routine-import-dialog';
+import { DownloadProgressDialog } from '@/features/routine-progress-export/components/download-progress-dialog';
 import { WeekPlan } from '@/features/training/components/week-plan';
 import { trainingService } from '@/features/training/services/training-service';
 import { ProgramCards } from '@/features/programs/components/program-cards';
@@ -21,18 +21,19 @@ import { CatalogFilters } from './catalog-filters';
 import { CatalogList } from './catalog-list';
 
 const TAB_LABELS: Record<CatalogTab, string> = {
-  publicas: 'Públicas',
-  repp: 'Recomendadas por REPP',
-  mias: 'Mías',
+  mias: 'Mis rutinas',
+  comunidad: 'Comunidad',
 };
 
 /**
- * Pestaña Rutinas con la experiencia nueva (RF-01): tarjetas de programa activo,
- * pestañas Públicas / Recomendadas por REPP / Mías (con Creadas por mí y
- * Compartidas conmigo) y filtros. Sustituye a la lista plana detrás de `routinesV2`.
+ * Pestaña Rutinas con la experiencia nueva (RF-01): programas activos en filas
+ * compactas, pestañas Mis rutinas (creadas, compartidas conmigo y oficiales REPP
+ * como sección) y Comunidad (lo público), y filtros. Mismo modelo que el móvil.
+ * Repi vive en Perfil: aquí un nudge de «qué toca hoy» tapaba la lista.
  */
 export function RoutinesCatalogPage() {
   const router = useRouter();
+  const [moreOpen, setMoreOpen] = useState(false);
   const { state, searchText, setSearchText, update, clear } = useCatalogState();
   const assignments = useQuery({
     queryKey: ['routines', 'assignments', 'me'],
@@ -45,27 +46,46 @@ export function RoutinesCatalogPage() {
   const pendingCount = invitations.data?.length ?? 0;
 
   return (
-    <div className="mx-auto grid w-full max-w-[560px] gap-8 sm:max-w-none">
+    <div className="mx-auto grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-none">
       <PageHeader
         actions={
-          <div className="flex flex-wrap gap-2" data-tutorial-id="routines:actions">
-            <ButtonLink href="/cardio/new" variant="secondary">
-              <HeartPulse aria-hidden className="size-4" />
-              Plan de cardio
-            </ButtonLink>
-            <RoutineImportDialog />
-            <ButtonLink href="/routines/new" variant="primary">
+          // Cuatro acciones. En móvil solo «Nueva rutina» y «Más» (que despliega las otras
+          // tres bajo el título, sin quitar altura a la lista cuando está cerrado). Desde
+          // `sm` todo en una fila, con la principal al final.
+          <div
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:flex-row-reverse sm:justify-start lg:flex-nowrap"
+            data-tutorial-id="routines:actions"
+          >
+            <ButtonLink className="shrink-0" href="/routines/new" variant="primary">
               <Plus aria-hidden className="size-4" />
               Nueva rutina
             </ButtonLink>
+            <Button
+              aria-controls="routines-more-actions"
+              aria-expanded={moreOpen}
+              className="sm:hidden"
+              onClick={() => setMoreOpen((value) => !value)}
+              variant="secondary"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+              Más
+            </Button>
+            <div
+              className={`${moreOpen ? 'flex' : 'hidden'} min-w-0 max-w-full basis-full flex-wrap items-center gap-2 sm:flex sm:basis-auto lg:flex-nowrap [&>*]:shrink-0`}
+              id="routines-more-actions"
+            >
+              <ButtonLink href="/cardio/new" variant="secondary">
+                <HeartPulse aria-hidden className="size-4" />
+                Plan de cardio
+              </ButtonLink>
+              <RoutineImportDialog />
+              <DownloadProgressDialog />
+            </div>
           </div>
         }
         title="Rutinas"
         tutorialId="page:routines"
       />
-      {/* Repi: qué toca hoy. El mismo motor que el widget del móvil. */}
-      <RepiCard here="routines" />
-
       {/* Mismo orden que el móvil: primero «Tu semana», luego los programas activos. */}
       {/* Como el móvil: sin nada asignado no hay semana que enseñar (y un «Hoy: descanso»
           desmentía a Repi, que con la semana vacía cuenta cualquier día como día de entreno). */}
@@ -100,17 +120,7 @@ export function RoutinesCatalogPage() {
         </TabsList>
 
         {catalogTabs.map((tab) => (
-          <TabsContent className="grid gap-5" key={tab} value={tab}>
-            {tab === 'mias' ? (
-              <div aria-label="Mis rutinas" className="flex flex-wrap gap-2" role="group">
-                <ChoiceChip onClick={() => update({ sub: 'creadas' })} selected={state.sub === 'creadas'}>
-                  Yo creé
-                </ChoiceChip>
-                <ChoiceChip onClick={() => update({ sub: 'compartidas' })} selected={state.sub === 'compartidas'}>
-                  Compartidas conmigo{pendingCount > 0 ? ` (${pendingCount})` : ''}
-                </ChoiceChip>
-              </div>
-            ) : null}
+          <TabsContent className="grid gap-4 pt-4" key={tab} value={tab}>
             <CatalogFilters
               onChange={update}
               onClear={clear}

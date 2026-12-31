@@ -1,11 +1,12 @@
 import { exerciseDisplayName } from "@gymsheet/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import {
   bodyPartLabelEs,
   exerciseGroupLabelEs,
   muscleLabelEs,
+  selectExerciseMediaCredits,
 } from "@gymsheet/domain";
 import {
   Badge,
@@ -29,6 +30,7 @@ import {
   type MuscleGroup,
 } from "@/features/exercise-detail/detail-sections";
 import { ExerciseSocial } from "@/features/exercise-detail/exercise-social";
+import { ExerciseYoutubePlayer } from "@/features/exercise-detail/exercise-youtube-player";
 import { ExerciseCommentsSection } from "@/features/exercise-comments/exercise-comments-section";
 import { accountService, exerciseService, muscleService } from "@/api/services";
 import { colors, fontSizes, radii, semibold, spacing } from "@/theme";
@@ -189,6 +191,7 @@ export function ExerciseDetailView({
       <BackLink />
 
       <ExerciseDemo exercise={data} gender={account.data?.genero ?? null} />
+      <MediaCredits media={data.media} />
 
       <ScreenHeader
         subtitle={exerciseGroupLabelEs(data.grupoMuscular)}
@@ -206,8 +209,19 @@ export function ExerciseDetailView({
         ) : null}
       </View>
 
+      {!pick && data.videos?.length ? (
+        <Section icon="play-circle-outline" index={0} title="Vídeo tutorial">
+          <ExerciseYoutubePlayer
+            key={data.id}
+            exerciseId={data.id}
+            exerciseName={exerciseDisplayName(data)}
+            videos={data.videos}
+          />
+        </Section>
+      ) : null}
+
       {facts.length > 0 ? (
-        <Section index={0} title="Objetivo técnico">
+        <Section index={1} title="Objetivo técnico">
           <FactGrid facts={facts} />
         </Section>
       ) : null}
@@ -284,5 +298,29 @@ export function ExerciseDetailView({
       ) : null}
       {pick ? <View style={{ height: PICK_BAR_CLEARANCE }} /> : null}
     </ScrollScreen>
+  );
+}
+
+/** Atribución de las láminas cuya licencia la exige (CC BY…). Sin créditos, no pinta nada. */
+function MediaCredits({ media }: { media: Parameters<typeof selectExerciseMediaCredits>[0] }) {
+  const credits = selectExerciseMediaCredits(media);
+  if (credits.length === 0) return null;
+  return (
+    <View style={{ gap: 2 }} testID="exercise-media-credit">
+      {credits.map((credit) => {
+        const label = `Imagen: ${credit.text}${credit.license ? ` · ${credit.license}` : ""}`;
+        const url = credit.licenseUrl;
+        return (
+          <Text
+            accessibilityRole={url ? "link" : undefined}
+            key={credit.text}
+            onPress={url ? () => void Linking.openURL(url) : undefined}
+            style={{ color: colors.textMuted, fontSize: fontSizes.xs }}
+          >
+            {label}
+          </Text>
+        );
+      })}
+    </View>
   );
 }

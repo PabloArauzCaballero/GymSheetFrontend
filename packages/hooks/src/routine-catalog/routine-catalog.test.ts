@@ -18,6 +18,9 @@ import {
   routineColumns,
   setsLabel,
   toCatalogQuery,
+  CATALOG_TABS,
+  MINE_TAB_SCOPES,
+  buildMineSections,
   weekDots,
   diffRoutineVersions,
 } from './index';
@@ -46,18 +49,44 @@ const card = (patch: Partial<RoutineCard> = {}): RoutineCard => ({
 });
 
 describe('catálogo: consulta', () => {
-  it('Todas lleva filtros y orden; las otras pestañas no', () => {
+  it('Comunidad lleva filtros y orden; las demás no', () => {
     const state = { ...emptyCatalogFilters, objetivo: 'FUERZA' as const, diasPorSemana: 4, deMiGimnasio: true };
-    expect(toCatalogQuery('all', state)).toMatchObject({
-      scope: 'all', objetivo: 'FUERZA', diasPorSemana: 4, deMiGimnasio: true, orden: 'populares',
+    expect(toCatalogQuery('public', state)).toMatchObject({
+      scope: 'public', objetivo: 'FUERZA', diasPorSemana: 4, deMiGimnasio: true, orden: 'populares',
     });
     const official = toCatalogQuery('official', state);
     expect(official.scope).toBe('official');
     expect(official.objetivo).toBeUndefined();
     expect(official.orden).toBeUndefined();
+    expect(toCatalogQuery('mine', state).diasPorSemana).toBeUndefined();
+    expect(toCatalogQuery('mine', state).orden).toBe('recientes');
+    expect(toCatalogQuery('shared', state).orden).toBe('recientes');
   });
-  it('Compartidas pide shared', () => {
-    expect(toCatalogQuery('shared', emptyCatalogFilters).scope).toBe('shared');
+  it('las pestañas son «Mis rutinas» y «Comunidad»', () => {
+    expect(CATALOG_TABS.map((tab) => [tab.scope, tab.label])).toEqual([
+      ['mine', 'Mis rutinas'],
+      ['public', 'Comunidad'],
+    ]);
+    expect(MINE_TAB_SCOPES).toEqual(['mine', 'shared', 'official']);
+  });
+  it('«Mis rutinas» ordena invitaciones, lo tuyo y las oficiales sin repetir', () => {
+    const pending = card({
+      id: 'inv',
+      invitacion: { id: 'i', estado: 'PENDING', origen: 'INVITACION', deParte: { id: 'u', nombre: 'Ana P.' } },
+    });
+    const sections = buildMineSections({
+      mine: [card({ id: 'm1', esMia: true }), card({ id: 'dup', esMia: true })],
+      shared: [pending, card({ id: 'dup' }), card({ id: 's1' })],
+      official: [card({ id: 'o1', esOficial: true }), card({ id: 'm1', esOficial: true })],
+    });
+    expect(sections.map((section) => [section.key, section.title, section.cards.map((c) => c.id)])).toEqual([
+      ['invitations', null, ['inv']],
+      ['mine', null, ['m1', 'dup', 's1']],
+      ['official', 'Recomendadas por REPP', ['o1']],
+    ]);
+  });
+  it('sin tarjetas no hay secciones', () => {
+    expect(buildMineSections({ mine: [], shared: [], official: [] })).toEqual([]);
   });
   it('cuenta los filtros aplicados, sin el buscador', () => {
     expect(activeFilterCount(emptyCatalogFilters)).toBe(0);
@@ -66,7 +95,7 @@ describe('catálogo: consulta', () => {
     expect(hasActiveFilters(emptyCatalogFilters)).toBe(false);
   });
   it('pasa el cursor tal cual', () => {
-    expect(toCatalogQuery('all', emptyCatalogFilters, 'abc').cursor).toBe('abc');
+    expect(toCatalogQuery('public', emptyCatalogFilters, 'abc').cursor).toBe('abc');
   });
 });
 

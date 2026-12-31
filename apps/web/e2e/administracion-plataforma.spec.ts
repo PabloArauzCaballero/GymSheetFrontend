@@ -1,8 +1,9 @@
 /**
  * Franja 7a · REPP operates the gyms.
  *
- * 1. A gym `ADMIN` (legacy role) sees no administration entry anywhere and is
- *    sent away from every `/admin/*` page; the backend answers 403 on `admin/*`.
+ * 1. A person (`CLIENTE`, what a former gym staff account is since franja 7d,
+ *    backend ADR-0029) sees no administration entry anywhere and is sent away
+ *    from every `/admin/*` page; the backend answers 403 on `admin/*`.
  * 2. The platform admin chooses a gym in `/sistema`, the banner «Operando …»
  *    follows it on every page, the BFF calls go out with the scoped token, and
  *    «Salir» goes back to its own token. Proven through the real API and the
@@ -10,19 +11,19 @@
  */
 import { test } from '@playwright/test';
 import { e2eTenantId } from './fixtures';
-import { apiDe, crearCuenta, promover, sql } from './rutinas-datos';
+import { apiDe, crearCuenta, promover } from './rutinas-datos';
 import { abrirComo, comboLabel, combos, expect } from './rutinas-pagina';
 
-const ADMIN_PAGES = ['/admin', '/admin/operacion', '/admin/membership', '/admin/usuarios', '/admin/facilities'];
+// `/admin/operacion` and `/admin/membership` left with franja 8e (ADR-0026).
+const ADMIN_PAGES = ['/admin', '/admin/equipment', '/admin/usuarios', '/admin/facilities'];
 
 for (const combo of combos) {
   test.describe(`administración de plataforma · ${comboLabel(combo)}`, () => {
     test.use({ viewport: { width: combo.width, height: combo.height } });
     test.setTimeout(240_000);
 
-    test('un ADMIN del gimnasio no ve administración y sale de /admin', async ({ page, context, baseURL }) => {
-      const cuenta = await crearCuenta('admin-gym', `Admin Heredado ${Date.now().toString(36)}`);
-      await sql(`UPDATE public.usuarios SET rol='ADMIN' WHERE id='${cuenta.id}'`);
+    test('una persona (CLIENTE) no ve administración y sale de /admin', async ({ page, context, baseURL }) => {
+      const cuenta = await crearCuenta('persona', `Persona QA ${Date.now().toString(36)}`);
       await abrirComo(page, context, baseURL, combo, cuenta);
 
       await page.goto('/dashboard');
@@ -38,7 +39,7 @@ for (const combo of combos) {
         await page.waitForURL((url) => !url.pathname.startsWith('/admin'));
         expect(new URL(page.url()).searchParams.get('denied')).toBe('1');
       }
-      const api = await page.request.get('/api/backend/admin/membership/plans');
+      const api = await page.request.get('/api/backend/admin/equipment/catalog');
       expect(api.status()).toBe(403);
     });
 
@@ -63,10 +64,10 @@ for (const combo of combos) {
       expect(await page.evaluate(() => document.cookie)).not.toContain('gymsheet_impersonation');
 
       // The banner follows every page, and the BFF answers for the gym being operated.
-      await page.goto('/admin/membership');
+      await page.goto('/admin/equipment');
       await expect(banner).toContainText(gimnasio!.nombre);
-      const planes = await page.request.get('/api/backend/admin/membership/plans');
-      expect(planes.status()).toBe(200);
+      const equipos = await page.request.get('/api/backend/admin/equipment/catalog');
+      expect(equipos.status()).toBe(200);
       await page.reload();
       await expect(banner).toContainText(gimnasio!.nombre);
 

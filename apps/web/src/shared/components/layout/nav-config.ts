@@ -1,6 +1,7 @@
 import {
   Activity,
   Bell,
+  Building2,
   CalendarCheck,
   ClipboardList,
   Dumbbell,
@@ -9,9 +10,9 @@ import {
   GraduationCap,
   House,
   IdCard,
-  KeyRound,
   MessageCircle,
   Settings,
+  ShoppingBag,
   UserRound,
   Signpost,
   Sparkles,
@@ -38,8 +39,6 @@ export type NavigationItem = {
    * rejilla. Derivar una de la otra evita que vuelvan a separarse.
    */
   description?: string;
-  /** Permiso granular exigido además del rol. Sin él, la entrada no se muestra. */
-  requiredPermission?: string;
 };
 
 export const primaryNavigation: NavigationItem[] = [
@@ -54,6 +53,8 @@ export const primaryNavigation: NavigationItem[] = [
   { href: '/routines', label: 'Rutinas', icon: ClipboardList },
   { href: '/exercises', label: 'Ejercicios', icon: Dumbbell },
   { href: '/comunidad', label: 'Comunidad', icon: Users2 },
+  // The confirmed gym (franja 7c): ranking and members, by affiliation.
+  { href: '/mi-gimnasio', label: 'Mi gimnasio', icon: Building2 },
   // Pestaña del móvil (#74): ofertas y tiendas sin salir del portal.
   { href: '/marketplace', label: 'Marketplace', icon: Store },
   { href: '/reels', label: 'Reels', icon: Film },
@@ -63,8 +64,9 @@ export const primaryNavigation: NavigationItem[] = [
   { href: '/interacciones', label: 'Interacciones', icon: Sparkles },
   { href: '/chat', label: 'Mensajes', icon: MessageCircle },
   { href: '/entrenar-juntos', label: 'Entrenar juntos', icon: CalendarCheck },
-  { href: '/membership', label: 'Membresía', icon: IdCard },
-  { href: '/access', label: 'Acceso', icon: KeyRound },
+  // Plans bought in the marketplace (franja 8e) and every order (franja 8d), under the profile.
+  { href: '/profile/suscripciones', label: 'Mis suscripciones', icon: IdCard },
+  { href: '/profile/compras', label: 'Mis compras', icon: ShoppingBag },
   { href: '/notifications', label: 'Avisos', icon: Bell },
   { href: '/profile', label: 'Mi perfil', icon: UserRound },
   { href: '/settings', label: 'Ajustes', icon: Settings },
@@ -76,8 +78,7 @@ export const primaryNavigation: NavigationItem[] = [
  * avisos y sus conversaciones, detrás de la cola y no mezclado con ella.
  */
 export const accountNavigation: NavigationItem[] = [
-  { href: '/membership', label: 'Mi membresía', icon: IdCard },
-  { href: '/access', label: 'Mi acceso', icon: KeyRound },
+  { href: '/profile/suscripciones', label: 'Mis suscripciones', icon: IdCard },
   { href: '/notifications', label: 'Avisos', icon: Bell },
   { href: '/chat', label: 'Mensajes', icon: MessageCircle },
   { href: '/profile', label: 'Mi perfil', icon: UserRound },
@@ -86,19 +87,11 @@ export const accountNavigation: NavigationItem[] = [
 ];
 
 /**
- * El rol es el piso y el permiso lo estrecha, igual que en el backend
- * (`RolesGuard` y luego `PermissionGuard`). Sin `permissions` no se concede
- * nada que exija permiso: es la misma respuesta que da una cuenta sin
- * concesiones, y así una sesión aún sin resolver no enseña de más.
+ * The role alone decides, as in the backend (`RolesGuard`): the permission
+ * catalog left with franja 7d (backend ADR-0029).
  */
-export function canSee(
-  item: NavigationItem,
-  role: UserRole,
-  permissions?: readonly string[],
-) {
-  if (item.roles && !item.roles.includes(role)) return false;
-  if (!item.requiredPermission) return true;
-  return permissions?.includes(item.requiredPermission) ?? false;
+export function canSee(item: NavigationItem, role: UserRole) {
+  return !item.roles || item.roles.includes(role);
 }
 
 /** Un bloque de navegación con su rótulo; sin rótulo cuando hay uno solo. */
@@ -111,16 +104,11 @@ export type NavigationGroup = { label?: string; items: NavigationItem[] };
  *   (franja 7a: REPP opera los gimnasios; ver `platform-navigation.ts`).
  * - `MODERATOR`: the REPP moderation queue first, its own account after
  *   (ADR-0018). It does not come to train here.
- * - Todo lo demás (`CLIENTE` y los roles heredados del gimnasio: `ADMIN`,
- *   `FRONT_DESK`, `COACH`, `ENTRENADOR_EXTERNO`): la aplicación de la persona.
- *   Since franja 7a gym roles carry no administration at all.
+ * - `CLIENTE`: la aplicación de la persona. A `NEGOCIO` mounts the business
+ *   portal (`accountKind`), never this navigation.
  */
-export function navigationFor(
-  role: UserRole,
-  permissions?: readonly string[],
-): NavigationGroup[] {
-  const visible = (items: NavigationItem[]) =>
-    items.filter((item) => canSee(item, role, permissions));
+export function navigationFor(role: UserRole): NavigationGroup[] {
+  const visible = (items: NavigationItem[]) => items.filter((item) => canSee(item, role));
 
   if (role === 'SYSTEM_ADMIN') {
     return [

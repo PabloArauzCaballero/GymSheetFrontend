@@ -1,4 +1,6 @@
+import { isPendingInvitation } from './cards';
 import type {
+  RoutineCard,
   RoutineCatalogOrder,
   RoutineCatalogQuery,
   RoutineCatalogScope,
@@ -28,13 +30,20 @@ export const ORDER_LABELS: Record<RoutineCatalogOrder, string> = {
   valoradas: 'Mejor valoradas',
 };
 
+/**
+ * Pestañas por intención, no por alcance técnico: «Mis rutinas» (lo creado,
+ * lo que me compartieron y las oficiales REPP como sección) y «Comunidad» (lo
+ * público). Misma partición en móvil y web.
+ */
 export const CATALOG_TABS = [
-  { scope: 'all', label: 'Todas' },
-  { scope: 'official', label: 'REPP' },
-  { scope: 'shared', label: 'Compartidas' },
+  { scope: 'mine', label: 'Mis rutinas' },
+  { scope: 'public', label: 'Comunidad' },
 ] as const satisfies readonly { scope: RoutineCatalogScope; label: string }[];
 
 export type CatalogTab = (typeof CATALOG_TABS)[number]['scope'];
+
+/** Las consultas que alimentan «Mis rutinas»; «Comunidad» pide `public` a secas. */
+export const MINE_TAB_SCOPES = ['mine', 'shared', 'official'] as const satisfies readonly RoutineCatalogScope[];
 
 /** Cuántos filtros (sin contar el buscador ni el orden) están aplicados. */
 export function activeFilterCount(state: CatalogFilterState): number {
@@ -48,23 +57,63 @@ export function hasActiveFilters(state: CatalogFilterState): boolean {
 }
 
 /**
- * Traduce la pestaña y los filtros a la consulta del backend. «Todas» mezcla lo
- * público con lo que creé yo; REPP y Compartidas van aparte. Los filtros solo se
- * envían desde «Todas»: las demás pestañas no los muestran.
+ * Traduce un alcance y los filtros a la consulta del backend. Los filtros
+ * (objetivo, días, mi gimnasio, orden) solo se envían a «Comunidad»: «Mis
+ * rutinas» es corta y solo se busca por texto.
  */
 export function toCatalogQuery(
-  tab: CatalogTab,
+  scope: RoutineCatalogScope,
   state: CatalogFilterState,
   cursor?: string | null,
 ): RoutineCatalogQuery {
-  const filtered = tab === 'all';
+  const filtered = scope === 'public' || scope === 'all';
   return {
-    scope: tab,
+    scope,
     q: state.q.trim() || undefined,
     objetivo: filtered ? (state.objetivo ?? undefined) : undefined,
     diasPorSemana: filtered ? (state.diasPorSemana ?? undefined) : undefined,
     deMiGimnasio: filtered && state.deMiGimnasio ? true : undefined,
-    orden: filtered ? state.orden : undefined,
+    // Comunidad ordena como pida el usuario; las listas propias, siempre lo más reciente
+    // (igual que la web), para que el orden no dependa del valor por defecto del backend.
+    orden: filtered ? state.orden : scope === 'official' ? undefined : 'recientes',
     cursor: cursor ?? undefined,
   };
+}
+
+export type MineSectionKey = 'invitations' | 'mine' | 'official';
+
+export type MineSection = {
+  key: MineSectionKey;
+  /** `null` si la sección no necesita rótulo (lo tuyo va sin título). */
+  title: string | null;
+  cards: RoutineCard[];
+};
+
+/**
+ * La mezcla de «Mis rutinas»: invitaciones pendientes primero, luego lo
+ * creado y lo compartido conmigo (sin título, sin repetir una rutina que llega
+ * por dos vías) y al final las oficiales REPP bajo su rótulo. Cada tarjeta sale
+ * en una sola sección y las secciones vacías no se devuelven.
+ */
+export function buildMineSections(input: {
+  mine: readonly RoutineCard[];
+  shared: readonly RoutineCard[];
+  official: readonly RoutineCard[];
+}): MineSection[] {
+  const seen = new Set<string>();
+  const take = (cards: readonly RoutineCard[]) =>
+    cards.filter((card) => {
+      if (seen.has(card.id)) return false;
+      seen.add(card.id);
+      return true;
+    });
+  const invitations = take([...input.shared, ...input.mine].filter(isPendingInvitation));
+  const own = take([...input.mine, ...input.shared]);
+  const official = take(input.official);
+  const sections: MineSection[] = [
+    { key: 'invitations', title: null, cards: invitations },
+    { key: 'mine', title: null, cards: own },
+    { key: 'official', title: 'Recomendadas por REPP', cards: official },
+  ];
+  return sections.filter((section) => section.cards.length > 0);
 }

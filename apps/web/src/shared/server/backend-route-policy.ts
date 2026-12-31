@@ -1,6 +1,6 @@
 import { businessRoutePatterns } from './backend-route-policy-business';
 
-export { isAnonymousBackendPath, isNoStoreBackendPath } from './backend-route-policy-business';
+export { isAnonymousBackendPath, isNoStoreBackendPath, isOrderUploadPath } from './backend-route-policy-business';
 
 const resourceId = '[A-Za-z0-9-]+';
 // Código de músculo del catálogo anatómico (`BICEPS_BRACHII`): mayúsculas y guion bajo.
@@ -9,29 +9,14 @@ const muscleCode = '[A-Z0-9_]+';
 const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 // Qué se comenta o valora (`contentKinds` en `@gymsheet/types`, enum cerrado).
 const contentKind = 'ROUTINE|EXERCISE|DIRECTORY_ENTITY|DIRECTORY_PRODUCT';
-// Clave de permiso granular, p. ej. `admin-access:manage` o `support:read`
-// (dominio:acción, `admin-permission.catalog.ts`). Va URL-encodeada en el
-// segmento (`encodeURIComponent` convierte `:` en `%3A`), así que el patrón
-// matchea la forma codificada, no el literal con dos puntos.
-const permissionKey = '[a-z-]+%3A[a-z-]+';
 // Qué se puede reportar/moderar (`ModerationTargetKind`, enum cerrado): una
-// alternativa explícita en vez de un comodín, igual que el token de activación
-// más abajo — así una URL no puede colar un valor que el backend rechazaría
+// alternativa explícita en vez de un comodín — así una URL no puede colar un valor que el backend rechazaría
 // de todos modos, pero sin llegar a intentarlo.
 const moderationTargetKind =
-  'STORY|PROFILE_PHOTO|CHAT_MESSAGE|USER|REEL|ROUTINE|EXERCISE|COMMENT|MUSIC_PLAYLIST|BUSINESS_LISTING|BUSINESS_PROFILE';
+  'STORY|PROFILE_PHOTO|CHAT_MESSAGE|USER|REEL|ROUTINE|EXERCISE|COMMENT|MUSIC_PLAYLIST|BUSINESS_LISTING|BUSINESS_PROFILE|PAYMENT_ORDER';
 
 const allowedPathPatterns = [
-  /^\/access\/me$/u,
-  /^\/access\/credentials\/me$/u,
   /^\/auth\/socket-ticket$/u,
-  /^\/admin\/access\/devices$/u,
-  new RegExp(`^/admin/access/devices/${resourceId}/status$`, 'u'),
-  /^\/admin\/access\/history$/u,
-  new RegExp(`^/admin/access/events/${resourceId}$`, 'u'),
-  new RegExp(`^/admin/access/credentials/user/${resourceId}$`, 'u'),
-  /^\/admin\/access\/credentials\/(pin|external-reference)$/u,
-  new RegExp(`^/admin/access/credentials/${resourceId}/revoke$`, 'u'),
   // Auditoría (H01 de docs/refactor-profesional): un solo endpoint para las
   // dos consolas (/admin/auditoria y /sistema/auditoria) — el alcance lo
   // resuelve `actor.tenantScope` en el backend, no la URL.
@@ -42,21 +27,13 @@ const allowedPathPatterns = [
   /^\/admin\/exercises\/global$/u,
   new RegExp(`^/admin/exercises/global/${resourceId}$`, 'u'),
   /^\/admin\/exercises\/import\/exercises-dataset$/u,
+  // F5: cola de revisión de vídeos de YouTube (listar, aprobar, rechazar); solo SYSTEM_ADMIN en el backend.
+  /^\/admin\/exercise-videos$/u,
+  new RegExp(`^/admin/exercise-videos/${uuid}/(approve|reject)$`, 'u'),
   /^\/admin\/facilities\/(branches|rooms|access-points|equipment-assignments|maintenance)$/u,
   new RegExp(`^/admin/facilities/(branches|rooms)/${resourceId}$`, 'u'),
   new RegExp(`^/admin/facilities/maintenance/${resourceId}/(start|complete)$`, 'u'),
   /^\/admin\/media$/u,
-  /^\/admin\/membership\/(plans|customers|memberships|staff|staff-users)$/u,
-  new RegExp(`^/admin/membership/plans/${resourceId}(/scopes)?$`, 'u'),
-  new RegExp(`^/admin/membership/memberships/${resourceId}/status$`, 'u'),
-  new RegExp(`^/admin/membership/staff/${resourceId}/status$`, 'u'),
-  // El token de activación es base64url y no encaja en `resourceId`, que sólo
-  // admite guiones: lleva además guiones bajos. Se acota igualmente el alfabeto
-  // para que esta entrada no se convierta en un comodín hacia el backend.
-  /^\/admin\/membership\/activation\/[A-Za-z0-9_-]{20,120}$/u,
-  /^\/me\/membership\/activation-request$/u,
-  /^\/admin\/membership\/insights\/(equipment-usage|people-flow|lapsed)$/u,
-  /^\/admin\/membership\/users$/u,
   // Moderación (H01): cola, un caso puntual y las tres acciones sobre él, más
   // el historial de un usuario. `targetKind` va acotado al enum cerrado.
   /^\/admin\/moderation\/queue$/u,
@@ -71,12 +48,6 @@ const allowedPathPatterns = [
   new RegExp(`^/admin/platform/moderators/${uuid}$`, 'u'),
   // Gym catalog for «Elegir gimnasio» (SYSTEM_ADMIN only; franja 7a impersonation).
   /^\/admin\/tenants$/u,
-  // Permisos granulares del personal (H01): catálogo, los de un usuario,
-  // otorgar y revocar. `/me` es la vista propia (qué puedo hacer yo).
-  /^\/admin\/permissions\/me$/u,
-  /^\/admin\/permissions\/catalog$/u,
-  new RegExp(`^/admin/permissions/${resourceId}$`, 'u'),
-  new RegExp(`^/admin/permissions/${resourceId}/${permissionKey}$`, 'u'),
   /^\/equipment$/u,
   new RegExp(`^/exercise-media/${resourceId}$`, 'u'),
   /^\/exercises$/u,
@@ -84,16 +55,13 @@ const allowedPathPatterns = [
   // Máquina que corresponde a un músculo, para el alta de ejercicio propio.
   /^\/exercises\/equipment-suggestion$/u,
   new RegExp(`^/exercises/${resourceId}(/media)?$`, 'u'),
-  /^\/export\/workout-history(\/csv)?$/u,
-  /^\/memberships\/me$/u,
-  /^\/membership\/plans$/u,
-  new RegExp(`^/membership/plans/${resourceId}$`, 'u'),
+  /^\/export\/workout-history(\/csv|\/pdf)?$/u,
+  // Progreso de rutinas: opciones del asistente y la descarga. La política sólo
+  // mira la ruta, no el método: es el backend quien acota GET/POST.
+  /^\/export\/routine-progress(\/filter-options)?$/u,
   /^\/me\/onboarding$/u,
   /^\/me\/onboarding\/(profile|goals|preferences|equipment|complete|social)$/u,
   /^\/me\/body-measurements$/u,
-  /^\/me\/membership$/u,
-  /^\/me\/membership\/(options|renewal-intent|extension-intent)$/u,
-  /^\/me\/accesses$/u,
   // La senda: estado, confirmación de novedades y clasificación del gimnasio.
   /^\/me\/progression$/u,
   /^\/me\/progression\/(acknowledge|leaderboard|rest-days|rules)$/u,
@@ -232,10 +200,8 @@ const allowedPathPatterns = [
   new RegExp(`^/comments/${uuid}(/like)?$`, 'u'),
   new RegExp(`^/comments/(${contentKind})/${resourceId}$`, 'u'),
   new RegExp(`^/ratings/(${contentKind})/${resourceId}$`, 'u'),
-  // Marketplace: pedidos y comprobantes propios, planes y datos de cobro públicos.
-  /^\/directory\/payments\/orders(\/my-orders)?$/u,
-  new RegExp(`^/directory/payments/orders/${resourceId}/receipt$`, 'u'),
-  new RegExp(`^/public/directory/entities/${resourceId}/(plans|payment-config)$`, 'u'),
+  // Marketplace: the public plans of a listing (orders and payment data: backend-route-policy-business).
+  new RegExp(`^/public/directory/entities/${resourceId}/plans$`, 'u'),
   /^\/public\/directory\/plans$/u,
   // Ejercicios y anatomía.
   new RegExp(`^/exercises/${resourceId}/(like|muscles)$`, 'u'),
@@ -258,8 +224,8 @@ const allowedPathPatterns = [
   new RegExp(`^/me/verification/${uuid}/selfie$`, 'u'),
   /^\/admin\/verifications$/u,
   new RegExp(`^/admin/verifications/${uuid}/(selfie|decide)$`, 'u'),
-  // The platform admin closes a legacy staff account (POST; scope decided by the backend).
-  new RegExp(`^/admin/users/${uuid}/close$`, 'u'),
+  // The platform account search (backend ADR-0026 §11); the staff closure left with 7d (ADR-0029).
+  /^\/admin\/users$/u,
   // Social: bloqueos, descubrimiento, mapa y confirmaciones de lectura.
   /^\/me\/blocks$/u,
   new RegExp(`^/me/blocks/${resourceId}$`, 'u'),

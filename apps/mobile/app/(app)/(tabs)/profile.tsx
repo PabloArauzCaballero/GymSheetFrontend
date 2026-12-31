@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { ApiError } from '@gymsheet/api-client';
-import { offersConocer } from '@gymsheet/domain';
+import { offersConocer, roleLabel as labelOfRole } from '@gymsheet/domain';
 import { ErrorState, Skeleton } from '@/components/feedback';
 import { GenderPreference } from '@/components/gender-preference';
 import { Badge, Card, Divider, ScrollScreen, ScreenHeader, Section } from '@/components/layout';
@@ -22,24 +22,18 @@ import { WeightIncrementPreference } from '@/components/weight-increment-prefere
 import { completionMessage, profileCompletion } from '@/features/profile-hero/profile-completion';
 import { HeroStats, ProfileHero, plural } from '@/features/profile-hero/profile-hero';
 import { VerificationCta } from '@/features/verification/verification-cta';
+import { RepiCompactCard } from '@/features/nudge/repi-card';
+import { MyGymNavRow } from '@/features/affiliations/my-gym-nav-row';
+import { SubscriptionsNavRow } from '@/features/subscriptions/subscriptions-nav-row';
 import { VerificationStatusRow } from '@/features/verification/verification-status-row';
 import { proudStat, shareMyProfile } from '@/features/profile-hero/profile-share';
 import { confirm, notify } from '@/notifications';
-import { membershipService, profilePhotosService, profileService, progressionService } from '@/api/services';
-import { GOAL_LABEL, MEMBERSHIP_LABEL, MEMBERSHIP_TONE, formatDate, initialsOf, shortName } from '@/lib/format';
+import { profilePhotosService, profileService, progressionService } from '@/api/services';
+import { GOAL_LABEL, formatDate, initialsOf, shortName } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useAuthStore } from '@/state/auth-store';
 import { useTourStore } from '@/state/tour-store';
 import { colors, iconSizes, spacing } from '@/theme';
-
-const ROLE_LABEL: Record<string, string> = {
-  ADMIN: 'Administración',
-  CLIENTE: 'Socio',
-  ENTRENADOR_EXTERNO: 'Entrenador externo',
-  COACH: 'Entrenador',
-  FRONT_DESK: 'Recepción',
-  MODERATOR: 'Moderación REPP',
-};
 
 /**
  * Glifo de fila, callado: un trazo gris en vez de una ficha de color animada
@@ -109,7 +103,6 @@ export default function ProfileScreen() {
     // Sin onboarding no hay perfil: es un estado vacío, no un fallo.
     retry: (failureCount, error) => !(error instanceof ApiError && error.kind === 'not-found') && failureCount < 1,
   });
-  const membership = useQuery({ queryKey: ['membership', 'me'], queryFn: () => membershipService.getMine() });
   const photos = useQuery({
     queryKey: ['profile', 'photos'],
     queryFn: () => profilePhotosService.list(),
@@ -126,9 +119,8 @@ export default function ProfileScreen() {
     lastWeight && firstWeight && lastWeight.id !== firstWeight.id
       ? `${lastWeight.weight - firstWeight.weight > 0 ? '+' : '−'}${Math.abs(lastWeight.weight - firstWeight.weight).toLocaleString('es-ES', { maximumFractionDigits: 1 })} ${lastWeight.unit.toLowerCase()} desde ${formatDate(firstWeight.measuredOn)}`
       : null;
-  const member = membership.data?.membership;
   const displayName = principal?.nombreCompleto ?? shortName(undefined, principal?.email);
-  const roleLabel = ROLE_LABEL[principal?.role ?? ''] ?? principal?.role ?? '—';
+  const roleLabel = principal?.role ? labelOfRole(principal.role) : '—';
 
   const progress = progression.data;
   const rank = progress?.level?.name ?? null;
@@ -158,12 +150,11 @@ export default function ProfileScreen() {
     <ScrollScreen
       onRefresh={() => {
         void profile.refetch();
-        void membership.refetch();
         void photos.refetch();
         void progression.refetch();
         void measurements.refetch();
       }}
-      refreshing={profile.isFetching || membership.isFetching || photos.isFetching || progression.isFetching}
+      refreshing={profile.isFetching || photos.isFetching || progression.isFetching}
     >
       <ScreenHeader
         action={<IconButton icon="settings-outline" label="Ajustes" onPress={() => router.push('/settings')} testID="profile-settings" />}
@@ -228,6 +219,9 @@ export default function ProfileScreen() {
         </ProfileHero>
       </TourTarget>
 
+      {/* Repi: el aviso de entreno vive aquí, en una fila (ya no manda en Rutinas). */}
+      <RepiCompactCard />
+
       {/* Empujón para completar el perfil, solo con lo que ya se sabe. */}
       {completionText ? (
         <View style={{ gap: spacing.sm }}>
@@ -247,13 +241,9 @@ export default function ProfileScreen() {
         <RowGroup>
           {[
             <NavRow key="entrenos" leading={<RowGlyph icon="barbell-outline" />} onPress={() => router.push('/workouts')} subtitle="Todas tus sesiones, con sus series" title="Mis entrenos" />,
-            <NavRow
-              key="ejercicios" leading={<RowGlyph icon="star-outline" />}
-              onPress={() => router.push(routes.exerciseFavorites())}
-              subtitle="Tus favoritos ☆ y el catálogo completo"
-              testID="profile-exercises"
-              title="Mis ejercicios y favoritos"
-            />,
+            <NavRow key="ejercicios" leading={<RowGlyph icon="star-outline" />} onPress={() => router.push(routes.exerciseFavorites())} subtitle="Tus favoritos ☆ y el catálogo completo" testID="profile-exercises" title="Mis ejercicios y favoritos" />,
+            // The confirmed gym (franja 7c): «Socio de X», a pending request or the way to join.
+            <MyGymNavRow key="gym" leading={<RowGlyph icon="business-outline" />} />,
             // Conocer is for members only: staff has no deck.
             ...(offersConocer(principal?.role)
               ? [
@@ -267,6 +257,7 @@ export default function ProfileScreen() {
                   <VerificationStatusRow key="verificacion" leading={<RowGlyph icon="shield-checkmark-outline" />} />,
                 ]
               : []),
+            <NavRow key="compras" leading={<RowGlyph icon="bag-outline" />} onPress={() => router.push('/compras')} subtitle="Lo que compraste en el marketplace" testID="profile-orders" title="Mis compras" />,
             <NavRow key="chat" leading={<RowGlyph icon="chatbubbles-outline" />} onPress={() => router.push('/chat')} subtitle="Habla con tus conexiones" title="Chat" />,
             <NavRow key="training-invitations" leading={<RowGlyph icon="people-outline" />} onPress={() => router.push('/training-invitations')} subtitle="Invitaciones recibidas y encuentros" title="Entrenar juntos" />,
           ]}
@@ -301,25 +292,7 @@ export default function ProfileScreen() {
               }
               title="Registrar peso"
             />,
-            membership.isError ? (
-              <View key="membresia-error" style={{ paddingVertical: spacing.sm }}>
-                <ErrorState error={membership.error} onRetry={() => void membership.refetch()} />
-              </View>
-            ) : (
-              <NavRow
-                key="membresia" leading={<RowGlyph icon="card-outline" />}
-                meta={member ? <Badge label={MEMBERSHIP_LABEL[member.estado]} tone={MEMBERSHIP_TONE[member.estado]} /> : null}
-                onPress={() => router.push('/membership')}
-                subtitle={
-                  membership.isPending
-                    ? 'Cargando…'
-                    : member
-                      ? `${member.plan?.nombre ?? 'Plan actual'} · vence ${formatDate(member.venceEl)}`
-                      : 'Sin membresía asociada'
-                }
-                title="Membresía"
-              />
-            ),
+            <SubscriptionsNavRow key="suscripciones" leading={<RowGlyph icon="card-outline" />} />,
             <NavRow key="notif" leading={<RowGlyph icon="notifications-outline" />} onPress={() => router.push('/notifications')} subtitle="Qué avisos quieres recibir" title="Notificaciones" />,
             <NavRow
               key="tour"
