@@ -93,7 +93,7 @@ export function RoutineStartScreen() {
         <OptionRow
           detail="Parte de una rutina ya hecha y cámbiala."
           icon="albums-outline"
-          onPress={() => router.push('/routines/explore')}
+          onPress={() => router.push('/routines/new/plantilla')}
           testID="start-template"
           title="Elegir plantilla"
         />
