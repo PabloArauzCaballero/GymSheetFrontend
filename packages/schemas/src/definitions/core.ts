@@ -183,6 +183,36 @@ export const exerciseMediaListSchema = z.array(z.unknown()).transform((items): E
   return kept;
 });
 
+/** Id de YouTube: 11 caracteres de `[A-Za-z0-9_-]`. Nada más llega a una URL de incrustación. */
+const youtubeVideoId = z.string().regex(/^[A-Za-z0-9_-]{11}$/u);
+
+export const exerciseVideoSchema = z
+  .object({
+    id: z.string(),
+    videoId: youtubeVideoId,
+    language: z.enum(['es', 'en']),
+    title: z.string().nullable().default(null),
+    channelName: z.string(),
+    // Solo https: el enlace de crédito se abre fuera de la app.
+    channelUrl: z.string().url().refine((value) => value.startsWith('https://'), 'https requerido'),
+    startSeconds: z.number().int().nullable().default(null),
+    endSeconds: z.number().int().nullable().default(null),
+  })
+  .passthrough();
+
+/**
+ * Vídeos de un ejercicio, tolerantes por elemento (como `exerciseMediaListSchema`):
+ * un vídeo con forma inesperada se descarta en silencio en vez de tumbar la ficha.
+ */
+export const exerciseVideoListSchema = z.array(z.unknown()).transform((items) => {
+  const kept: Array<z.infer<typeof exerciseVideoSchema>> = [];
+  for (const item of items) {
+    const parsed = exerciseVideoSchema.safeParse(item);
+    if (parsed.success) kept.push(parsed.data);
+  }
+  return kept;
+});
+
 export const ratingSummarySchema = z.object({
   promedio: z.number().nullable(),
   total: z.number().int(),
@@ -224,6 +254,7 @@ export const exerciseSchema = z
     metadata: z.record(z.string(), z.unknown()),
     equipment: z.array(equipmentSchema),
     media: exerciseMediaListSchema,
+    videos: exerciseVideoListSchema.optional(),
     meGustaTotal: z.number().int().default(0),
     valoracion: ratingSummarySchema.default({ promedio: null, total: 0 }),
     estadoModeracion: z.string().default('VISIBLE'),

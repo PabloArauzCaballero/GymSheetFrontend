@@ -23,11 +23,11 @@ import {
 import { Badge } from '@/shared/components/ui/badge';
 import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/card';
+import { ExerciseVideoCard } from '@/features/exercises/components/youtube-player';
 import { DomainImage } from '@/shared/components/media/domain-image';
 /**
  * Cuando la ficha se abre desde el asistente de rutinas, el botón fijo inferior
- * añade (o quita) el ejercicio del día que se está editando, y «Volver» regresa
- * al asistente. Sin esto la ficha es la de la biblioteca de siempre.
+ * añade (o quita) el ejercicio del día que se edita y «Volver» regresa al asistente.
  */
 export type DetailPick = { added: boolean; onToggle: () => void; backHref: string };
 
@@ -250,6 +250,7 @@ export function ExerciseDetail({
           )}
         </div>
       </section>
+      {item.videos?.length ? <ExerciseVideoCard exerciseName={item.nombreEs ?? item.nombre} videos={item.videos} /> : null}
       <section className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader title="Instrucciones" />

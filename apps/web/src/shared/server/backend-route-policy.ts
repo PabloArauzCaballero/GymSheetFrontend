@@ -27,6 +27,9 @@ const allowedPathPatterns = [
   /^\/admin\/exercises\/global$/u,
   new RegExp(`^/admin/exercises/global/${resourceId}$`, 'u'),
   /^\/admin\/exercises\/import\/exercises-dataset$/u,
+  // F5: cola de revisión de vídeos de YouTube (listar, aprobar, rechazar); solo SYSTEM_ADMIN en el backend.
+  /^\/admin\/exercise-videos$/u,
+  new RegExp(`^/admin/exercise-videos/${uuid}/(approve|reject)$`, 'u'),
   /^\/admin\/facilities\/(branches|rooms|access-points|equipment-assignments|maintenance)$/u,
   new RegExp(`^/admin/facilities/(branches|rooms)/${resourceId}$`, 'u'),
   new RegExp(`^/admin/facilities/maintenance/${resourceId}/(start|complete)$`, 'u'),

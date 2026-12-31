@@ -85,6 +85,12 @@ export const env = {
   environment: (process.env.EXPO_PUBLIC_ENVIRONMENT ?? 'development') as Environment,
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? null,
   /**
+   * Origen https propio que se le da a YouTube como `baseUrl`/Referer del
+   * reproductor (evita el error 153). Opcional: sin él se usa el del propio
+   * reproductor de privacidad mejorada, que YouTube también acepta.
+   */
+  webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN ?? null,
+  /**
    * Bandera `routinesV2` del plan Rutinas REPP (08 · banderas): enciende el
    * asistente de creación por pasos. Apagada, la pantalla de «Nueva rutina»
    * es la de siempre. Por defecto encendida en desarrollo y apagada en una

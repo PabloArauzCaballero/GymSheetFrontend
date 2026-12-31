@@ -10,6 +10,7 @@ import { confirm, notify } from '@/shared/notifications';
 import { z } from 'zod';
 import { exerciseAdminService } from '@/features/admin/services/exercise-admin-service';
 import { exerciseService } from '@/features/exercises/services/exercise-service';
+import { ExerciseVideoQueue } from './exercise-video-queue';
 import { GlobalExerciseEditButton } from './global-exercise-edit-button';
 import { queryKeys } from '@/shared/api/query-keys';
 import { EmptyState } from '@/shared/components/feedback/empty-state';
@@ -232,6 +233,7 @@ export function ExerciseAdmin() {
           )}
         </CardContent>
       </Card>
+      <ExerciseVideoQueue />
     </div>
   );
 }
