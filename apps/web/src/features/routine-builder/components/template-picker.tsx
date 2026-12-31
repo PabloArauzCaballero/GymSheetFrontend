@@ -104,7 +104,7 @@ export function TemplatePicker() {
           ))}
         </ul>
       )}
-      <p aria-live="polite" className="min-h-5 text-[13px] text-[var(--danger,#d92d20)]" role="status">
+      <p aria-live="polite" className="min-h-5 text-[13px] text-[var(--danger-text)]" role="status">
         {copy.isError ? 'No pudimos copiar la plantilla. Inténtalo otra vez.' : ''}
       </p>
     </div>
