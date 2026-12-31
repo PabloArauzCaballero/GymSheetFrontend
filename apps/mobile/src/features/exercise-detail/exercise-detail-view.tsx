@@ -210,6 +210,7 @@ export function ExerciseDetailView({
       {!pick && data.videos?.length ? (
         <Section icon="play-circle-outline" index={0} title="Vídeo tutorial">
           <ExerciseYoutubePlayer
+            key={data.id}
             exerciseId={data.id}
             exerciseName={exerciseDisplayName(data)}
             videos={data.videos}
@@ -218,7 +219,7 @@ export function ExerciseDetailView({
       ) : null}
 
       {facts.length > 0 ? (
-        <Section index={0} title="Objetivo técnico">
+        <Section index={1} title="Objetivo técnico">
           <FactGrid facts={facts} />
         </Section>
       ) : null}

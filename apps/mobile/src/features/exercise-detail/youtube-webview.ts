@@ -33,3 +33,23 @@ export function isAllowedYoutubeNavigation(url: string, baseUrl: string): boolea
     return false;
   }
 }
+
+/**
+ * ¿Trae esta compilación el módulo nativo de `react-native-webview`? El `require`
+ * del JS siempre funciona (el paquete va en el bundle, también en una
+ * actualización OTA); lo que falta en un binario viejo es el módulo nativo, y el
+ * fallo llega al pintar `<WebView>`. Se pregunta por los dos registros (arquitectura
+ * antigua y nueva) con funciones inyectadas para poder probarlo sin React Native.
+ */
+export function hasNativeWebView(probes: {
+  hasViewManagerConfig?: (name: string) => boolean;
+  getTurboModule?: (name: string) => unknown;
+}): boolean {
+  try {
+    if (probes.hasViewManagerConfig?.('RNCWebView')) return true;
+    if (probes.getTurboModule?.('RNCWebViewModule') != null) return true;
+  } catch {
+    // Si ni siquiera se puede preguntar, se trata como ausente.
+  }
+  return false;
+}

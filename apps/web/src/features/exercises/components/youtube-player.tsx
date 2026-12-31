@@ -11,9 +11,11 @@ import {
   youtubeWatchUrl,
 } from '@gymsheet/domain';
 import { ExternalLink } from 'lucide-react';
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
 import type { ExerciseVideo } from '@/shared/api/contracts';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/card';
+
+const subscribeNever = () => () => undefined;
 
 /**
  * Reproductor de los vídeos tutoriales de YouTube de un ejercicio.
@@ -30,6 +32,10 @@ export function YoutubePlayer({
   const ordered = useMemo(() => orderExerciseVideos(videos), [videos]);
   const [index, setIndex] = useState(0);
   const [exhausted, setExhausted] = useState(false);
+  // El origen solo existe en el navegador: se lee tras montar para que servidor
+  // y cliente pinten lo mismo y el iframe no recargue al cambiar su `src`.
+  const origin = useSyncExternalStore(subscribeNever, () => window.location.origin, () => null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const video = ordered[index];
   const listen = (event: SyntheticEvent<HTMLIFrameElement>) => {
     // Sin este saludo YouTube no envía sus eventos (errores incluidos) a la página.
@@ -41,6 +47,8 @@ export function YoutubePlayer({
     if (!video) return undefined;
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== 'https://www.youtube-nocookie.com') return;
+      // Solo hace caso al iframe de este reproductor, no a otro de la página.
+      if (event.source !== iframeRef.current?.contentWindow) return;
       let data: unknown = event.data;
       if (typeof data === 'string') {
         try {
@@ -60,8 +68,8 @@ export function YoutubePlayer({
     return () => window.removeEventListener('message', onMessage);
   }, [index, ordered.length, video]);
 
-  const src = video ? youtubeEmbedUrl(video, { origin: typeof window === 'undefined' ? null : window.location.origin }) : null;
-  if (!video || !src) return null;
+  const src = video && origin ? youtubeEmbedUrl(video, { origin }) : null;
+  if (!video) return null;
   const notice = youtubeLanguageNotice(video);
   const watchUrl = youtubeWatchUrl(video);
 
@@ -78,7 +86,7 @@ export function YoutubePlayer({
             ) : null}
           </div>
         </div>
-      ) : (
+      ) : src ? (
         <iframe
           allow="encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
@@ -86,10 +94,13 @@ export function YoutubePlayer({
           key={video.videoId}
           loading="lazy"
           onLoad={listen}
+          ref={iframeRef}
           referrerPolicy="strict-origin-when-cross-origin"
           src={src}
           title={youtubePlayerTitle(exerciseName)}
         />
+      ) : (
+        <div aria-hidden className="aspect-video w-full rounded-[var(--radius-md)] bg-[var(--surface-low)]" />
       )}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
         <a className="underline underline-offset-4 hover:text-[var(--text)]" href={video.channelUrl} rel="noopener noreferrer" target="_blank">
@@ -111,7 +122,7 @@ export function ExerciseVideoCard({
       <CardHeader title="Vídeo tutorial" />
       <CardContent>
         <div className="mx-auto max-w-3xl">
-          <YoutubePlayer exerciseName={exerciseName} videos={videos} />
+          <YoutubePlayer exerciseName={exerciseName} key={videos.map((video) => video.videoId).join(',')} videos={videos} />
         </div>
       </CardContent>
     </Card>

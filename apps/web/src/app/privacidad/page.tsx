@@ -14,7 +14,7 @@ function Section({ title, children }: Readonly<{ title: string; children: React.
 
 export default function PrivacyPage() {
   return (
-    <LegalDocument title="Política de privacidad" updatedAt="30 de diciembre de 2026">
+    <LegalDocument title="Política de privacidad" updatedAt="25 de agosto de 2026">
       <Section title="1. Qué datos guardamos">
         <p>
           Datos de cuenta (nombre, correo, gimnasio), entrenamientos y series registradas, medidas

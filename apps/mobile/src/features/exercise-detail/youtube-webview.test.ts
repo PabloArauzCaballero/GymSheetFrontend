@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isAllowedYoutubeNavigation, youtubeBaseUrl } from './youtube-webview.ts';
+import { hasNativeWebView, isAllowedYoutubeNavigation, youtubeBaseUrl } from './youtube-webview.ts';
 
 describe('youtubeBaseUrl', () => {
   it('usa el origen https configurado y cae al de privacidad mejorada si falta o es inválido', () => {
@@ -23,5 +23,17 @@ describe('isAllowedYoutubeNavigation', () => {
     assert.equal(isAllowedYoutubeNavigation('http://www.youtube-nocookie.com/embed/x', base), false);
     assert.equal(isAllowedYoutubeNavigation('https://evil.example/', base), false);
     assert.equal(isAllowedYoutubeNavigation('javascript:alert(1)', base), false);
+  });
+});
+
+describe('hasNativeWebView', () => {
+  it('detecta el módulo por el gestor de vistas o por el módulo turbo', () => {
+    assert.equal(hasNativeWebView({ hasViewManagerConfig: (n) => n === 'RNCWebView' }), true);
+    assert.equal(hasNativeWebView({ getTurboModule: (n) => (n === 'RNCWebViewModule' ? {} : null) }), true);
+  });
+  it('lo da por ausente en un binario sin el módulo o si la consulta falla', () => {
+    assert.equal(hasNativeWebView({ hasViewManagerConfig: () => false, getTurboModule: () => null }), false);
+    assert.equal(hasNativeWebView({}), false);
+    assert.equal(hasNativeWebView({ hasViewManagerConfig: () => { throw new Error('x'); } }), false);
   });
 });

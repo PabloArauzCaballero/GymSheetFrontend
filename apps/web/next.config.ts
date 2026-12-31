@@ -11,7 +11,7 @@ const googleIdentity = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? ['https://acco
 const thirdPartyOrigins = [...turnstile, ...googleIdentity];
 const withSources = (base: string, extra: readonly string[]) => [base, ...extra].join(' ');
 
-const securityHeaders = [
+export const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -43,7 +43,9 @@ const securityHeaders = [
       // `ws:` es el recarga-en-caliente del servidor de desarrollo; `wss:` y el
       // propio origen cubren socket.io en producción.
       "connect-src 'self' ws: wss: https:",
-      ...(thirdPartyOrigins.length > 0 ? [withSources("frame-src 'self'", thirdPartyOrigins)] : []),
+      // Los vídeos tutoriales (F5) van en un iframe de youtube-nocookie.com: sin
+      // esto, al pasar la CSP a modo bloqueo dejarían de verse.
+      withSources("frame-src 'self' https://www.youtube-nocookie.com", thirdPartyOrigins),
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

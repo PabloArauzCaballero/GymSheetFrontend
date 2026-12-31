@@ -18,10 +18,12 @@ function video(overrides: Partial<ExerciseVideo>): ExerciseVideo {
 }
 
 function fail(code: number) {
+  const frame = document.querySelector('iframe');
   act(() => {
     window.dispatchEvent(
       new MessageEvent('message', {
         origin: 'https://www.youtube-nocookie.com',
+        source: frame?.contentWindow ?? null,
         data: JSON.stringify({ event: 'onError', info: code }),
       }),
     );
@@ -60,6 +62,14 @@ describe('YoutubePlayer', () => {
     render(<YoutubePlayer exerciseName="Press" videos={[video({}), video({ id: 'x', videoId: 'ccccccccccc' })]} />);
     act(() => {
       window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: JSON.stringify({ event: 'onError', info: 153 }) }));
+    });
+    expect(screen.getByTitle('Vídeo tutorial de Press').getAttribute('src')).toContain('/embed/dQw4w9WgXcQ');
+  });
+
+  it('ignora mensajes que no vienen de su iframe', () => {
+    render(<YoutubePlayer exerciseName="Press" videos={[video({}), video({ id: 'x', videoId: 'ccccccccccc' })]} />);
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source: window, data: JSON.stringify({ event: 'onError', info: 153 }) }));
     });
     expect(screen.getByTitle('Vídeo tutorial de Press').getAttribute('src')).toContain('/embed/dQw4w9WgXcQ');
   });
