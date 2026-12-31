@@ -64,6 +64,8 @@ export function DashboardClient({ firstName }: Readonly<{ firstName?: string }> 
   const progression = useQuery({ queryKey: ['progression', 'me'], queryFn: progressionService.get, retry: false });
   const programs = useQuery({ queryKey: programKeys.active, queryFn: programService.active, staleTime: 30_000 });
   const strength = programs.data?.fuerza ?? null;
+  // Programa que cerró el worker: no es «hoy», pero el usuario aún tiene que decidir qué sigue.
+  const pending = strength ? null : (programs.data?.pendienteDecision ?? null);
   const routine = useQuery({
     queryKey: ['routine', strength?.rutinaId],
     queryFn: () => trainingService.get(strength?.rutinaId ?? ''),
@@ -144,6 +146,15 @@ export function DashboardClient({ firstName }: Readonly<{ firstName?: string }> 
               routine={routine.data}
             />
           </span>
+          {pending ? (
+            <ListCard data-testid="pending-decision">
+              <NavRow
+                href={`/programs/${pending.id}`}
+                subtitle="Decide si lo repites o eliges otra rutina."
+                title={pending.rutinaNombre ? `Terminó ${pending.rutinaNombre}` : 'Terminó tu programa'}
+              />
+            </ListCard>
+          ) : null}
         </div>
 
         <div className="grid gap-8">

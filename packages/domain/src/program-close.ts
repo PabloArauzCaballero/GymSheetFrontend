@@ -82,7 +82,7 @@ export function programClosePrimaryOption(summary: ProgramCloseSummary): Program
 
 export const PROGRAM_CLOSE_COPY = {
   title: '¿Qué sigue?',
-  chooseOther: { action: 'CHOOSE_OTHER', label: 'Elegir otra rutina', hint: 'Cierra este programa y vuelves a tus rutinas para elegir otra.' },
+  chooseOther: { action: 'CHOOSE_OTHER', label: 'Elegir otra rutina', hint: 'Cierra este programa y te llevamos al catálogo para elegir otra.' },
   stop: { action: 'STOP', label: 'Terminar programa', hint: 'Sin programa de pesas por ahora. Tu cardio, si lo tienes, sigue.' },
   stopConfirm: {
     title: '¿Terminar este programa?',

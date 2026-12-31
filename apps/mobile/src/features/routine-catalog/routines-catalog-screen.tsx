@@ -118,6 +118,8 @@ export function RoutinesCatalogScreen() {
     ]),
   );
   const strengthProgram = programs.data?.fuerza ?? null;
+  // El programa que cerró el worker espera «¿Qué sigue?»: se lista, pero no suma días a la semana.
+  const pendingProgram = strengthProgram ? null : (programs.data?.pendienteDecision ?? null);
   const cardioProgram = programs.data?.cardio ?? null;
   const strengthRoutine = useQuery({
     queryKey: ['routine', strengthProgram?.rutinaId],
@@ -295,7 +297,7 @@ export function RoutinesCatalogScreen() {
         sessions={weekSessions}
       />
 
-      <ActiveProgramsCompact cardio={cardioProgram} strength={strengthProgram} />
+      <ActiveProgramsCompact cardio={cardioProgram} strength={strengthProgram ?? pendingProgram} />
 
       {/* El catálogo: pestañas y búsqueda juntas, a 12 entre sí. Un solo título
           en la pantalla («Rutinas»): el segmentado ya dice qué se explora, así
