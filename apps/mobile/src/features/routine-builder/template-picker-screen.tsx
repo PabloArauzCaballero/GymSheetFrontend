@@ -28,7 +28,12 @@ export function TemplatePickerScreen() {
     onError: () => {
       inFlight.current = false;
     },
-    onSuccess: (routine) => router.push({ pathname: '/routines/[id]', params: { id: routine.id } }),
+    onSuccess: (routine) => {
+      router.push({ pathname: '/routines/[id]', params: { id: routine.id } });
+      // La pantalla sigue montada bajo el detalle: al volver debe poder usarse otra vez.
+      inFlight.current = false;
+      copy.reset();
+    },
   });
   const items = query.data ?? [];
 
@@ -84,7 +89,7 @@ export function TemplatePickerScreen() {
               </View>
               <Button
                 accessibilityLabel={`Usar ${rutina.nombre} como base`}
-                disabled={copy.isPending || copy.isSuccess}
+                disabled={copy.isPending}
                 label="Usar como base"
                 onPress={() => {
                   if (inFlight.current) return;

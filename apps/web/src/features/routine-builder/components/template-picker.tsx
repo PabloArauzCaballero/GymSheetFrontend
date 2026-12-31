@@ -115,9 +115,13 @@ export function TemplatePicker() {
           ))}
         </ul>
       )}
-      <p aria-live="polite" className="min-h-5 text-[13px] text-[var(--danger-text)]" role="status">
-        {copy.isError ? templateCopyErrorMessage(copy.error) : ''}
-      </p>
+      <div aria-live="polite" className="min-h-5">
+        {copy.isError ? (
+          <p className="text-[13px] text-[var(--danger-text)]" role="alert">
+            {templateCopyErrorMessage(copy.error)}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
