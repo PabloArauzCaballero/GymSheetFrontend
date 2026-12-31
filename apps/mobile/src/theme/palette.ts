@@ -40,6 +40,13 @@ export const neutral = {
   border: '#2C3A52',
   /** Contorno de control: token diferenciado de las líneas decorativas. */
   borderControl: '#8496AA',
+  /**
+   * «Seleccionado» de chips y filtros: gris neutro, no blanco invertido ni
+   * acento. `chipSelectedInk` sobre `chipSelectedBg` da 9,5:1; el contorno
+   * (`borderControl`) lo separa del lienzo a ≥ 3:1.
+   */
+  chipSelectedBg: '#34445E',
+  chipSelectedInk: '#F5F8FA',
   /** Texto principal. */
   text: '#F5F8FA',
   /** Texto secundario. */

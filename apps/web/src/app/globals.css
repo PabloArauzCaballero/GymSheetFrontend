@@ -32,6 +32,20 @@
   --radius-xl: 20px;
   --radius-2xl: 24px;
 
+  /* Alto de control: tres escalones (espejo de `controlHeights` del móvil).
+   *   sm 32 chip · md 40 botón de filtro y segmentado · lg 48 acción principal.
+   * El objetivo táctil de 44 se completa con la zona de toque, no con el alto. */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+
+  /* «Seleccionado» de un chip o filtro: gris neutro, nunca blanco invertido ni
+   * acento (ADR-0003). Sale de `--text` mezclado sobre la superficie, así que
+   * sigue al modo y a la identidad del inquilino sin tocar su paleta. */
+  --chip-selected-bg: color-mix(in srgb, var(--text) 16%, var(--surface-low));
+  --chip-selected-border: color-mix(in srgb, var(--text) 42%, var(--surface-low));
+  --chip-selected-ink: var(--text);
+
   /* Ritmo de tarjeta del móvil (`spacing.ts`): relleno 20, hueco 12, sección 32. */
   --card-padding: 20px;
   --card-gap: 12px;

@@ -10,7 +10,7 @@ env:
 # RF-12 · p02: la autora no puede valorar su propia rutina.
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Privadas', NAME: 'Pierna 3 días' }
+    env: { TAB: 'Mis rutinas', NAME: 'Pierna 3 días' }
 - scroll
 - extendedWaitUntil:
     visible: 'No puedes valorar tu rutina'
@@ -24,7 +24,7 @@ env:
 # RF-12 · p01: B valora con 4 estrellas.
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Públicas', NAME: 'Pierna 3 días' }
+    env: { TAB: 'Comunidad', NAME: 'Pierna 3 días' }
 - scrollUntilVisible:
     element: 'Valorar con 4 estrellas'
 - tapOn: 'Valorar con 4 estrellas'
@@ -50,7 +50,7 @@ env:
 # RF-12 · p04: B denuncia un ejercicio privado de otra rutina («Ejercicio peligroso»).
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Públicas', NAME: 'Denuncia QA' }
+    env: { TAB: 'Comunidad', NAME: 'Denuncia QA' }
 - tapOn: 'Vista Mes'
 - tapOn: 'Semana 1, .*'
 # El día es una pantalla completa: la denuncia del ejercicio privado va al final de la lista.

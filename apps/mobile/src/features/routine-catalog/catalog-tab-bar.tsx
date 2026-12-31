@@ -1,28 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
-import { type CatalogTab } from '@gymsheet/hooks';
+import { CATALOG_TABS, type CatalogTab } from '@gymsheet/hooks';
 import { SegmentLabel, SegmentedPill } from '@/components/motion';
-import { colors, fontSizes, iconSizes, minTouchTarget, radii, semibold, spacing } from '@/theme';
+import { colors, controlHeights, fontSizes, hitSlopFor, radii, semibold, spacing } from '@/theme';
+
+/** Alto visible del control: 32 de opción + 2 de relleno por lado = 36. */
+const TAB_PADDING = spacing.xxs;
 
 /**
- * «Todas» junta lo público con lo tuyo (lo privado se marca en la tarjeta con
- * «Solo tú la ves»); «Compartidas» reúne las del equipo REPP (con su sello) y
- * lo que te enviaron. REPP ya no es pestaña propia (Pablo, 2026-10-15). Cada
- * pestaña lleva icono y UNA palabra para que quepan a lo ancho.
- */
-const TABS: readonly {
-  scope: CatalogTab;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconActive: keyof typeof Ionicons.glyphMap;
-}[] = [
-  { scope: 'all', label: 'Todas', icon: 'grid-outline', iconActive: 'grid' },
-  { scope: 'shared', label: 'Compartidas', icon: 'people-outline', iconActive: 'people' },
-];
-
-/**
- * Pestañas como control segmentado accesible. La pastilla es neutra: elegir
- * una pestaña es seleccionar, no la acción principal (el acento no va aquí).
+ * Pestañas por intención: «Mis rutinas» (lo creado, lo que te compartieron y
+ * las oficiales REPP como sección) y «Comunidad» (lo público). Antes eran
+ * «Todas / Compartidas», nombres de alcance técnico que mezclaban cosas.
+ * Control compacto de 36, solo texto, con `hitSlop` hasta 44. La invitación
+ * pendiente se cuenta junto a «Mis rutinas».
  */
 export function CatalogTabBar({
   value,
@@ -37,8 +26,9 @@ export function CatalogTabBar({
     <View accessibilityRole="tablist">
       <SegmentedPill
         fill
+        itemHitSlop={{ ...hitSlopFor(controlHeights.sm + TAB_PADDING * 2), left: 0, right: 0 }}
         itemStyle={{
-          minHeight: minTouchTarget,
+          height: controlHeights.sm,
           flexGrow: 1,
           flexBasis: 0,
           alignItems: 'center',
@@ -46,38 +36,31 @@ export function CatalogTabBar({
           paddingHorizontal: spacing.xs,
         }}
         onChange={onChange}
-        options={TABS.map((tab) => ({
+        options={CATALOG_TABS.map((tab) => ({
           value: tab.scope,
           accessibilityLabel:
-            tab.scope === 'shared' && pendingInvitations > 0
+            tab.scope === 'mine' && pendingInvitations > 0
               ? `Pestaña ${tab.label}, ${pendingInvitations} invitaciones pendientes`
               : `Pestaña ${tab.label}`,
         }))}
-        pillColor={colors.surfaceHighest}
+        pillColor={colors.chipSelectedBg}
         renderItem={(option, active) => {
-          const tab = TABS.find((item) => item.scope === option.value);
+          const tab = CATALOG_TABS.find((item) => item.scope === option.value);
           return (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-              <Ionicons
-                color={active ? colors.volt : colors.textMuted}
-                name={(active ? tab?.iconActive : tab?.icon) ?? 'ellipse-outline'}
-                size={iconSizes.sm}
-              />
-              <SegmentLabel
-                active={active}
-                activeColor={colors.text}
-                inactiveColor={colors.textMuted}
-                label={`${tab?.label ?? ''}${tab?.scope === 'shared' && pendingInvitations > 0 ? ` (${pendingInvitations})` : ''}`}
-                style={{ fontSize: fontSizes.sm, fontWeight: semibold }}
-              />
-            </View>
+            <SegmentLabel
+              active={active}
+              activeColor={colors.chipSelectedInk}
+              inactiveColor={colors.textMuted}
+              label={`${tab?.label ?? ''}${tab?.scope === 'mine' && pendingInvitations > 0 ? ` (${pendingInvitations})` : ''}`}
+              style={{ fontSize: fontSizes.sm, fontWeight: semibold }}
+            />
           );
         }}
         style={{
           alignSelf: 'stretch',
           borderRadius: radii.full,
           backgroundColor: colors.surfaceLow,
-          padding: spacing.xs,
+          padding: TAB_PADDING,
         }}
         value={value}
       />

@@ -91,15 +91,24 @@ for (const combo of combos) {
       const vigilante = await abrirComo(page, context, baseURL, combo, ana);
       const lista = page.getByTestId('routine-list');
 
-      // RF-01 · p01: el programa activo arriba y las tres pestañas.
+      // RF-01 · p01: el programa activo arriba y las dos pestañas (Mis rutinas / Comunidad).
       await page.goto('/routines');
       await expect(page.getByRole('heading', { name: 'Rutinas', level: 1 })).toBeVisible();
       await expect(page.getByTestId('program-card-fuerza')).toContainText(`Empuje 4 días ${tag}`);
-      await expect(page.getByRole('tab', { name: 'Públicas' })).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByRole('tab', { name: /Mías/u })).toContainText('1 invitación pendiente');
+      await expect(page.getByRole('tab', { name: /Mis rutinas/u })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByRole('tab', { name: /Mis rutinas/u })).toContainText('1 invitación pendiente');
       await evidencia(page, 'RF-01', '01', 'programa-y-pestanas');
 
-      // RF-01 · p02: Públicas, ordenadas por popularidad, con autor, valoración y copias.
+      // RF-01 · p01b: Mis rutinas junta la invitación, lo creado y las oficiales bajo su rótulo.
+      await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(tag);
+      await expect(lista.getByRole('listitem')).toHaveCount(5);
+      await expect(page.getByTestId('invitation-card')).toContainText(`Torso de Bruno ${tag}`);
+      await expect(lista.getByRole('region', { name: 'Recomendadas por REPP' })).toContainText(`Full body REPP ${tag}`);
+      await expect(lista).toContainText(`Pierna privada ${tag}`);
+      await evidencia(page, 'RF-01', '01b', 'mis-rutinas');
+
+      // RF-01 · p02: Comunidad, ordenadas por popularidad, con autor, valoración y copias.
+      await page.getByRole('tab', { name: /Comunidad/u }).click();
       await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(tag);
       await expect(lista.getByRole('listitem')).toHaveCount(3);
       await expect(lista).toContainText('Tuya');
@@ -124,25 +133,21 @@ for (const combo of combos) {
       await page.getByRole('button', { name: 'Limpiar filtros' }).first().click();
       await expect(page.getByText('filtros activos')).toHaveCount(0);
 
-      // RF-01 · p05: Recomendadas por REPP, con el sello en todas.
-      await page.getByRole('tab', { name: 'Recomendadas por REPP' }).click();
+      // RF-01 · p05: Mis rutinas › Recomendadas por REPP, con el sello en la oficial.
+      await page.getByRole('tab', { name: /Mis rutinas/u }).click();
       await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(tag);
-      await expect(lista.getByRole('listitem')).toHaveCount(1);
-      await expect(lista.getByRole('listitem').first()).toContainText('REPP');
-      await expect(lista).toContainText(`Full body REPP ${tag}`);
+      const repp = lista.getByRole('region', { name: 'Recomendadas por REPP' });
+      await expect(repp.getByRole('listitem')).toHaveCount(1);
+      await expect(repp).toContainText('REPP');
+      await expect(repp).toContainText(`Full body REPP ${tag}`);
       await evidencia(page, 'RF-01', '05', 'repp');
 
-      // RF-01 · p06: Mías › Yo creé, solo las de Ana.
-      await page.getByRole('tab', { name: /Mías/u }).click();
-      await expect(page.getByRole('button', { name: 'Yo creé' })).toHaveAttribute('aria-pressed', 'true');
-      await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(tag);
-      await expect(lista.getByRole('listitem')).toHaveCount(3);
+      // RF-01 · p06: Mis rutinas incluye lo creado por Ana y nada público de Bruno.
       await expect(lista).toContainText(`Pierna privada ${tag}`);
       await expect(lista).not.toContainText('Bruno Beta');
       await evidencia(page, 'RF-01', '06', 'mias-creadas');
 
-      // RF-01 · p07: Compartidas conmigo — la invitación primero, sin ejercicios.
-      await page.getByRole('button', { name: /^Compartidas conmigo/u }).click();
+      // RF-01 · p07: la invitación va primero, sin ejercicios.
       const invitacion = page.getByTestId('invitation-card');
       await expect(invitacion).toHaveCount(1);
       await expect(invitacion).toContainText(`Torso de Bruno ${tag}`);
@@ -152,13 +157,19 @@ for (const combo of combos) {
       await expect(invitacion.getByRole('button', { name: 'Rechazar' })).toBeVisible();
       await evidencia(page, 'RF-01', '07', 'mias-compartidas-invitacion');
 
-      // RF-01 · p08: sin conexión — vuelve a Públicas desde la caché y avisa que no pudo actualizar.
-      await page.getByRole('tab', { name: 'Públicas' }).click();
+      // RF-01 · p07b: los enlaces viejos siguen abriendo la vista equivalente.
+      await page.goto(`/routines?tab=repp&q=${tag}`);
+      await expect(lista.getByRole('region', { name: 'Recomendadas por REPP' })).toContainText(`Full body REPP ${tag}`);
+      await page.goto(`/routines?tab=publicas&q=${tag}`);
+      await expect(page.getByRole('tab', { name: /Comunidad/u })).toHaveAttribute('aria-selected', 'true');
+
+      // RF-01 · p08: sin conexión — vuelve a Comunidad desde la caché y avisa que no pudo actualizar.
+      await page.getByRole('tab', { name: /Comunidad/u }).click();
       await expect(lista.getByRole('listitem').first()).toBeVisible();
-      await page.getByRole('tab', { name: /Mías/u }).click();
-      await expect(page.getByRole('button', { name: 'Yo creé' })).toBeVisible();
+      await page.getByRole('tab', { name: /Mis rutinas/u }).click();
+      await expect(lista.getByRole('listitem').first()).toBeVisible();
       await context.setOffline(true);
-      await page.getByRole('tab', { name: 'Públicas' }).click();
+      await page.getByRole('tab', { name: /Comunidad/u }).click();
       await expect(page.getByText('Sin conexión. Te mostramos lo último que cargamos.')).toBeVisible();
       await expect(lista.getByRole('listitem').first()).toBeVisible();
       await evidencia(page, 'RF-01', '08', 'sin-conexion-con-cache');
@@ -171,13 +182,15 @@ for (const combo of combos) {
       await page.route(/\/api\/backend\/routines\?.*scope=official/u, (route) =>
         route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'Fallo simulado.' }) }),
       );
-      await page.getByRole('tab', { name: 'Recomendadas por REPP' }).click();
+      await page.getByRole('tab', { name: /Mis rutinas/u }).click();
       await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(`${tag}x`);
-      await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText('No se pudo cargar la información');
+      // Mis rutinas junta tres consultas: si falla una (las oficiales), lo demás se muestra y se avisa.
+      await expect(page.getByRole('tabpanel').getByRole('status').filter({ hasText: 'No se pudo actualizar' })).toBeVisible();
+      await expect(page.getByRole('tabpanel').getByRole('button', { name: 'Reintentar' })).toBeVisible();
       await evidencia(page, 'RF-01', '09', 'error-500');
       await page.unroute(/\/api\/backend\/routines\?.*scope=official/u);
       await page.getByRole('searchbox', { name: 'Buscar rutinas' }).fill(tag);
-      await expect(lista.getByRole('listitem')).toHaveCount(1);
+      await expect(lista.getByRole('listitem')).toHaveCount(5);
 
       expect(vigilante.problemas).toEqual([]);
     });

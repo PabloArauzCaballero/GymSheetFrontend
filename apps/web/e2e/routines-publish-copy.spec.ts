@@ -163,8 +163,8 @@ for (const combo of combos) {
       expect((await s('POST', `/admin/routines/${oficial.id}/official`)).status).toBeLessThan(300);
       const vigilante = await abrirComo(page, context, baseURL, combo, ana);
 
-      // RF-11 · p02: en la pestaña REPP con el sello.
-      await page.goto(`/routines?tab=repp&q=${tag}`);
+      // RF-11 · p02: en Mis rutinas › Recomendadas por REPP con el sello.
+      await page.goto(`/routines?tab=mias&q=${tag}`);
       const lista = page.getByTestId('routine-list');
       await expect(lista.getByRole('listitem')).toHaveCount(1);
       await expect(lista).toContainText('REPP');
@@ -173,9 +173,9 @@ for (const combo of combos) {
       await expect(page.getByText('Recomendada por REPP')).toBeVisible();
       await evidencia(page, 'RF-11', '02b', 'detalle-oficial');
 
-      // RF-11 · p03: al desmarcarla desaparece de REPP.
+      // RF-11 · p03: al desmarcarla desaparece de Mis rutinas.
       expect((await s('DELETE', `/admin/routines/${oficial.id}/official`)).status).toBeLessThan(300);
-      await page.goto(`/routines?tab=repp&q=${tag}`);
+      await page.goto(`/routines?tab=mias&q=${tag}`);
       await expect(page.getByRole('heading', { name: 'Ninguna rutina coincide' })).toBeVisible();
       await evidencia(page, 'RF-11', '03', 'repp-desmarcada');
       expect(vigilante.problemas).toEqual([]);

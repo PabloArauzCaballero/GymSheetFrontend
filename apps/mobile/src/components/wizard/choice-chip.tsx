@@ -21,6 +21,10 @@ import {
  *
  * Lo seleccionado se distingue por relleno Y por el estado de accesibilidad
  * `selected` (que es lo que anuncia VoiceOver); el color nunca es la única pista.
+ *
+ * `variant`: `neutral` (por omisión) es el gris «seleccionado» de todos los
+ * chips; `accent` queda para el raro caso en que la ficha ES la acción
+ * principal de la pantalla (regla del acento: volt solo ahí).
  */
 export function ChoiceChip({
   label,
@@ -30,6 +34,7 @@ export function ChoiceChip({
   accessibilityLabel,
   testID,
   minWidth,
+  variant = 'neutral',
 }: {
   label: string;
   icon?: keyof typeof Ionicons.glyphMap;
@@ -38,8 +43,12 @@ export function ChoiceChip({
   accessibilityLabel?: string;
   testID?: string;
   minWidth?: number;
+  variant?: 'neutral' | 'accent';
 }) {
   const reduceMotion = useReduceMotion();
+  const fill = variant === 'accent' ? colors.volt : colors.chipSelectedBg;
+  const edge = variant === 'accent' ? colors.volt : colors.borderControl;
+  const ink = variant === 'accent' ? accentContrast() : colors.chipSelectedInk;
   return (
     <PressableScale
       accessibilityLabel={accessibilityLabel ?? label}
@@ -55,8 +64,8 @@ export function ChoiceChip({
         minWidth: minWidth ?? minTouchTarget,
         borderRadius: radii.md,
         borderWidth: 1,
-        borderColor: selected ? colors.volt : colors.border,
-        backgroundColor: selected ? colors.volt : colors.surface,
+        borderColor: selected ? edge : colors.border,
+        backgroundColor: selected ? fill : colors.surface,
         paddingHorizontal: spacing.md,
         // El relleno viaja de un estado a otro; con «Reducir movimiento», nada.
         transitionProperty: ['backgroundColor', 'borderColor'],
@@ -68,14 +77,14 @@ export function ChoiceChip({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {icon ? (
           <Ionicons
-            color={selected ? accentContrast() : colors.textMuted}
+            color={selected ? ink : colors.textMuted}
             name={icon}
             size={iconSizes.sm}
           />
         ) : null}
         <Text
           style={{
-            color: selected ? accentContrast() : colors.text,
+            color: selected ? ink : colors.text,
             fontSize: fontSizes.sm,
             fontWeight: semibold,
           }}

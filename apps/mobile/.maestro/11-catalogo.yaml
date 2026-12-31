@@ -13,10 +13,11 @@ env:
     visible:
       id: 'routines-more'
     timeout: 60000
-- assertVisible: 'Pestaña Públicas'
+- assertVisible: 'Pestaña Comunidad'
 - assertNotVisible: 'Error'
+- tapOn: 'Pestaña Comunidad'
 
-# RF-01 · p02: Públicas con autor, valoración y copias; orden Populares.
+# RF-01 · p02: Comunidad con autor, valoración y copias; orden Populares.
 - tapOn:
     id: 'routine-search'
 - inputText: 'Empuje 4'
@@ -55,22 +56,21 @@ env:
     visible: 'Orden: Populares'
     timeout: 30000
 
-# RF-01 · p05: pestaña REPP con el sello.
-- tapOn: 'Pestaña REPP'
+# RF-01 · p05: Mis rutinas › Recomendadas por REPP, con el sello.
+- tapOn: 'Pestaña Mis rutinas'
 - extendedWaitUntil:
     visible: '.*Recomendada por REPP.*'
     timeout: 30000
 - takeScreenshot: RF-01_p05_pestana-repp_ios_oscuro
 
-# RF-01 · p06: Privadas › Creadas por mí.
-- tapOn: 'Pestaña Privadas'
-- assertVisible: 'Creadas por mí'
+# RF-01 · p06: Mis rutinas junta lo creado, lo compartido y lo oficial.
+- tapOn: 'Pestaña Mis rutinas'
 - extendedWaitUntil:
     visible: '[0-9]+ rutinas.*'
     timeout: 30000
 - takeScreenshot: RF-01_p06_mias-creadas_ios_oscuro
 
 # RF-01 · p01: la tarjeta de programa llega en F5; aquí queda la vista general.
-- tapOn: 'Pestaña Públicas'
+- tapOn: 'Pestaña Comunidad'
 - assertNotVisible: 'Error'
 - takeScreenshot: RF-01_p01_catalogo-pestanas_ios_oscuro

@@ -11,7 +11,7 @@ env:
 # RF-13 · p01: A busca a B (sin email).
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Privadas', NAME: 'Plan para compartir' }
+    env: { TAB: 'Mis rutinas', NAME: 'Plan para compartir' }
 - scrollUntilVisible:
     element: 'Compartir con…'
     centerElement: true
@@ -42,9 +42,7 @@ env:
     visible:
       id: 'routines-more'
     timeout: 60000
-- tapOn: 'Pestaña Privadas'
-- tapOn:
-    id: 'chip-shared'
+- tapOn: 'Pestaña Mis rutinas'
 - extendedWaitUntil:
     visible: 'Invitación'
     timeout: 30000
@@ -58,9 +56,7 @@ env:
 - takeScreenshot: RF-13_p05_detalle-bloqueado-antes-de-aceptar_ios_oscuro
 - tapOn: 'Ir a mis invitaciones'
 # RF-13 · p06: aceptar → ve la rutina completa.
-- tapOn: 'Pestaña Privadas'
-- tapOn:
-    id: 'chip-shared'
+- tapOn: 'Pestaña Mis rutinas'
 - tapOn: 'Aceptar'
 - extendedWaitUntil:
     visible: 'Guardar en mis rutinas|Activar programa'
@@ -74,7 +70,7 @@ env:
     env: { EMAIL: 'athlete.mock@gymsheet.local', FIRST: 'Athlete' }
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Privadas', NAME: 'Plan para compartir' }
+    env: { TAB: 'Mis rutinas', NAME: 'Plan para compartir' }
 - scrollUntilVisible:
     element: 'Aceptó'
     centerElement: true

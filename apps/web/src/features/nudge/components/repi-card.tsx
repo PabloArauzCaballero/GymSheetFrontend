@@ -23,7 +23,7 @@ const subscribeNever = () => () => {};
  * entreno. Antes de tener datos no ocupa sitio; en Rutinas (`here="routines"`)
  * no enlaza a la pantalla en la que ya estás.
  */
-export function RepiCard({ here }: Readonly<{ here?: 'routines' }>) {
+export function RepiCard({ here, compact = false }: Readonly<{ here?: 'routines'; compact?: boolean }>) {
   // La hora es la de quien mira: en el servidor no se pinta nada.
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const workouts = useQuery({ queryKey: ['workouts', 'recent'], queryFn: () => workoutService.list(1, 40) });
@@ -45,7 +45,16 @@ export function RepiCard({ here }: Readonly<{ here?: 'routines' }>) {
   }, [ready, workouts.data, routine.data]);
 
   if (!entry) return null;
-  const body = (
+  // Compacto (Perfil): mascota a 40, aviso y razón en una línea cada uno, ~56 px.
+  const body = compact ? (
+    <>
+      <Repi className="size-10 shrink-0" mood={entry.mood} size={40} />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="t-subhead truncate font-semibold">{entry.title}</span>
+        <span className="t-footnote truncate text-[var(--text-muted)]">{entry.body}</span>
+      </span>
+    </>
+  ) : (
     <>
       <Repi className="size-16 shrink-0 sm:size-[4.5rem]" mood={entry.mood} size={72} />
       <span className="grid min-w-0 flex-1 gap-0.5">
@@ -54,7 +63,9 @@ export function RepiCard({ here }: Readonly<{ here?: 'routines' }>) {
       </span>
     </>
   );
-  const shell = 'panel flex items-center gap-3 px-4 py-3';
+  const shell = compact
+    ? 'flex min-h-14 items-center gap-3 rounded-[var(--radius-lg)] bg-[var(--surface-low)] px-4 py-2'
+    : 'panel flex items-center gap-3 px-4 py-3';
   if (here === 'routines') {
     return (
       <section aria-label="Repi" className={shell} data-testid="repi-gym">

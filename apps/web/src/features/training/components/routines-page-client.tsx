@@ -20,7 +20,6 @@ import {
   SkeletonPageHeader,
   SkeletonScreen,
 } from '@/shared/components/feedback/skeleton';
-import { RepiCard } from '@/features/nudge/components/repi-card';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { Section } from '@/shared/components/mobile/section';
 import { Badge } from '@/shared/components/ui/badge';
@@ -178,8 +177,6 @@ export function RoutinesPageClient() {
         description="Construye tus planes de entrenamiento reutilizables."
         title="Rutinas"
       />
-      {/* Repi: qué toca hoy. */}
-      <RepiCard here="routines" />
 
       {/* Como el móvil: sin nada asignado no hay semana que enseñar (y un «Hoy: descanso»
           desmentía a Repi, que con la semana vacía cuenta cualquier día como día de entreno). */}

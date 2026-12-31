@@ -52,8 +52,8 @@ for (const combo of combos) {
       await expect(bruna.page.getByText(`Ana Autora te compartió la rutina "Empuje privado ${tag}"`)).toBeVisible();
       await evidencia(bruna.page, 'RF-13', '03', 'aviso-de-invitacion');
 
-      // RF-13 · p04: en Mías › Compartidas conmigo, la invitación sin ejercicios.
-      await bruna.page.goto(`/routines?tab=mias&sub=compartidas&q=${tag}`);
+      // RF-13 · p04: en Mis rutinas, la invitación sin ejercicios.
+      await bruna.page.goto(`/routines?tab=mias&q=${tag}`);
       const invitacion = bruna.page.getByTestId('invitation-card').filter({ hasText: `Empuje privado ${tag}` });
       await expect(invitacion).toBeVisible();
       await expect(invitacion).toContainText('Verás los ejercicios cuando la aceptes');
@@ -81,7 +81,7 @@ for (const combo of combos) {
 
       // RF-13 · p08: con Rechazar, Ana recibe «no aceptó» y Bruno no la ve.
       expect((await a('POST', `/routines/${otra.id}/shares`, { usuarioIds: [bruno.id] })).status).toBe(201);
-      await bruna.page.goto(`/routines?tab=mias&sub=compartidas&q=${tag}`);
+      await bruna.page.goto(`/routines?tab=mias&q=${tag}`);
       const segunda = bruna.page.getByTestId('invitation-card').filter({ hasText: `Pierna privada ${tag}` });
       await segunda.getByRole('button', { name: 'Rechazar' }).click();
       await expect(segunda).toHaveCount(0);

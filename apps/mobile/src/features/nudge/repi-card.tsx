@@ -5,7 +5,7 @@ import { SvgXml } from 'react-native-svg';
 import { Card, Divider } from '@/components/layout';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
-import { colors, iconSizes, spacing } from '@/theme';
+import { colors, iconSizes, radii, spacing } from '@/theme';
 import { mascotXml } from './mascot';
 import { useRepiNow } from './nudge-sync';
 import type { StoredEntry } from './snapshot';
@@ -18,7 +18,7 @@ function routeOf(url: string): Href {
 }
 
 /** La pantalla donde ya estás: Repi no te manda a ella misma. */
-export type RepiHere = 'routines' | 'chats';
+export type RepiHere = 'routines' | 'chats' | 'profile';
 
 function pointsHere(url: string, here: RepiHere | undefined): boolean {
   if (here === 'routines') return url.endsWith('/routines');
@@ -76,6 +76,59 @@ export function RepiCard({ here }: { here?: RepiHere } = {}) {
         </>
       ) : null}
     </Card>
+  );
+}
+
+const COMPACT_MASCOT = 40;
+
+/**
+ * Repi en Perfil: una fila de ~56 con la mascota a 40, el aviso en una línea
+ * y la razón debajo en una línea. Es el mismo dato que dice el widget, pero ya
+ * no ocupa la cabecera de Rutinas (un nudge de «qué toca hoy» en la pantalla
+ * equivocada). Toca para ir a Rutinas; sin datos aún, no ocupa sitio.
+ */
+export function RepiCompactCard() {
+  const router = useRouter();
+  const { gym } = useRepiNow();
+  if (!gym) return null;
+  return (
+    <PressableScale
+      accessibilityHint="Abre tus rutinas"
+      accessibilityLabel={`${gym.title}. ${gym.body}`}
+      accessibilityRole="button"
+      haptic="selection"
+      onPress={() => router.push(routeOf(gym.url))}
+      scaleTo={0.985}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.smd,
+        minHeight: 56,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radii.xl,
+        borderCurve: 'continuous',
+        backgroundColor: colors.surfaceLow,
+      }}
+      testID="repi-compact"
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: COMPACT_MASCOT, alignItems: 'center' }}
+      >
+        <SvgXml height={COMPACT_MASCOT} width={COMPACT_MASCOT} xml={mascotXml(gym.mood)} />
+      </View>
+      <View style={{ flex: 1, gap: spacing.xxs }}>
+        <Text numberOfLines={1} strong variant="subhead">
+          {gym.title}
+        </Text>
+        <Text numberOfLines={1} tone="muted" variant="caption">
+          {gym.body}
+        </Text>
+      </View>
+      <Ionicons color={colors.textMuted} name="chevron-forward" size={iconSizes.sm} />
+    </PressableScale>
   );
 }
 

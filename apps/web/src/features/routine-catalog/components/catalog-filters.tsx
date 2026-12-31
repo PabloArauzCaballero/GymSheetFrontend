@@ -1,12 +1,13 @@
 'use client';
 
-import { SlidersHorizontal, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { GOAL_LABELS } from '@gymsheet/hooks';
 import { routineCatalogOrders, trainingGoals, type RoutineCatalogOrder } from '@gymsheet/types';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Field } from '@/shared/components/ui/field';
+import { FilterButton } from '@/shared/components/ui/filter-button';
 import { Input } from '@/shared/components/ui/input';
 import { Select } from '@/shared/components/ui/select';
 import { activeFilterCount, type CatalogState } from '../catalog-state';
@@ -36,32 +37,31 @@ export function CatalogFilters({
 }>) {
   const [open, setOpen] = useState(false);
   const count = activeFilterCount(state);
-  const publicTab = state.tab === 'publicas';
-  const showAdvanced = state.tab !== 'mias' || state.sub === 'creadas';
+  const publicTab = state.tab === 'comunidad';
+  // Objetivo, días, orden y «de mi gimnasio» solo se aplican en Comunidad.
+  const showAdvanced = publicTab;
   return (
     <section aria-label="Buscar y filtrar rutinas" className="grid gap-3">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
-          <Field label="Buscar rutinas">
-            <Input
-              onChange={(event) => onSearchText(event.target.value)}
-              placeholder="Nombre de la rutina"
-              type="search"
-              value={searchText}
-            />
-          </Field>
+          {/* Sin rótulo visible (la lupa y el marcador lo dicen): 40 de alto, como el botón de filtros. */}
+          <Input
+            aria-label="Buscar rutinas"
+            className="h-[var(--control-md)] text-[16px]"
+            onChange={(event) => onSearchText(event.target.value)}
+            placeholder="Buscar rutina"
+            type="search"
+            value={searchText}
+          />
         </div>
         {showAdvanced ? (
-          <Button
+          <FilterButton
             aria-controls="catalog-advanced-filters"
-            aria-expanded={open}
-            className="mt-[1.65rem] shrink-0 sm:hidden"
+            className="sm:hidden"
+            count={count}
+            expanded={open}
             onClick={() => setOpen((current) => !current)}
-            variant="secondary"
-          >
-            <SlidersHorizontal aria-hidden className="size-4" />
-            Filtros{count > 0 ? ` (${count})` : ''}
-          </Button>
+          />
         ) : null}
       </div>
       {showAdvanced ? (

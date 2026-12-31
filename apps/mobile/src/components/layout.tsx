@@ -78,8 +78,15 @@ export function ScrollScreen({
   refreshing = false,
   hero,
   heroBar,
+  gap = screenGap,
 }: {
   children: ReactNode;
+  /**
+   * Hueco vertical entre bloques hijos. Por omisión `screenGap` (32), el ritmo
+   * de las pantallas de lectura; una pantalla densa (Rutinas) baja a 20 para
+   * que lo útil llegue sin tres pantallas de aire.
+   */
+  gap?: number;
   /**
    * Con `hero`: barra fija con volver (y ⋯) que se vuelve vidrio y recibe el
    * título cuando la portada queda atrás.
@@ -146,7 +153,7 @@ export function ScrollScreen({
           contentContainerStyle={{
             ...frame.contentPadding,
             ...(hero ? { paddingTop: 0 } : null),
-            gap: screenGap,
+            gap,
             // flexGrow lets a short page fill the viewport so it can centre; a
             // tall one still scrolls normally because the content wins over it.
             ...(center ? { flexGrow: 1, justifyContent: 'center' as const } : null),

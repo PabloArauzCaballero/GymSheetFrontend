@@ -43,7 +43,7 @@ export function InvitationCard({
       accessibilityLabel={`Invitación. ${invitationHeadline(card)}. ${cardSubtitle(card)}`}
       style={{
         gap: spacing.sm,
-        borderRadius: radii.lg,
+        borderRadius: radii.xl,
         borderWidth: 1,
         borderColor: alpha(colors.volt, 0.4),
         backgroundColor: colors.surfaceLow,

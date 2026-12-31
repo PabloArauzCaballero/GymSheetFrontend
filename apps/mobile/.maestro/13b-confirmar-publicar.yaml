@@ -15,13 +15,13 @@ name: 13b · Confirmar publicación y bloqueo de duplicado
 - tapOn: 'Cerrar'
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Públicas', NAME: 'Pierna para publicar' }
+    env: { TAB: 'Comunidad', NAME: 'Pierna para publicar' }
 - takeScreenshot: RF-09_p02b_aparece-en-publicas-con-autor_ios_oscuro
 
 # RF-09 · p03: una rutina idéntica a la de Leo se bloquea y ofrece verla.
 - runFlow:
     file: open-routine.subflow.yaml
-    env: { TAB: 'Privadas', NAME: 'Torso idéntico' }
+    env: { TAB: 'Mis rutinas', NAME: 'Torso idéntico' }
 - tapOn:
     id: 'routine-more'
 - tapOn: 'Publicar'
