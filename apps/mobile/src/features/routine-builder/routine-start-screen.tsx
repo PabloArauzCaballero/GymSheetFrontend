@@ -29,7 +29,7 @@ function OptionRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
-        minHeight: 72,
+        minHeight: spacing['2xl'] + spacing.lg,
         borderRadius: radii.xl,
         borderCurve: 'continuous',
         backgroundColor: colors.surfaceLow,

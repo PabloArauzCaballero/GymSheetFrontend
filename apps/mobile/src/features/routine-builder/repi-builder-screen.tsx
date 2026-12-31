@@ -48,6 +48,7 @@ import {
   semibold,
   spacing,
 } from "@/theme";
+import { SaveToProfile } from "./save-to-profile";
 import { useEnginePool } from "./use-engine-pool";
 
 const REVIEW_STEP = MOBILE_WIZARD_STEPS.findIndex(
@@ -83,7 +84,7 @@ function SingleChoice<T extends string | number>({
           key={String(option.value)}
           onPress={() => onPick(option.value)}
           style={{
-            minHeight: 56,
+            minHeight: spacing['2xl'] + spacing.sm,
             justifyContent: "center",
             gap: 2,
             borderRadius: radii.lg,
@@ -439,7 +440,7 @@ function SwapSheet({
               key={option.id}
               onPress={() => onPick(option)}
               style={{
-                minHeight: 56,
+                minHeight: spacing['2xl'] + spacing.sm,
                 justifyContent: "center",
                 borderRadius: radii.lg,
                 borderCurve: "continuous",
@@ -722,13 +723,14 @@ function Proposal({
           </View>
         </View>
       ))}
+      <SaveToProfile answers={session.answers} />
       <Button
         label="Descartar y armarla yo"
         onPress={discard}
         testID="repi-discard"
         variant="ghost"
       />
-      <View style={{ height: 96 }} />
+      <View style={{ height: spacing['2xl'] * 2 }} />
       {swap ? (
         <SwapSheet
           onClose={() => setSwap(null)}
