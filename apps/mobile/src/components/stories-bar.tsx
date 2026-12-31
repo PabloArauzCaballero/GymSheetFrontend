@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { shrinkPickedImage } from '@/lib/shrink-picked-image';
 import type { StoryFeedEntry } from '@gymsheet/schemas';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -399,14 +400,21 @@ const STORY_MEDIA_TYPES: ImagePicker.MediaType[] = ['images', 'videos'];
  * tamaño (`CHAT_MEDIA_MAX_BYTES`), y su error llega tal cual al aviso.
  */
 const STORY_VIDEO_MAX_SECONDS = 15;
+/** Mismo techo que el servidor (25 MB): avisar antes de subir en vez de fallar después. */
+const STORY_VIDEO_MAX_BYTES = 25 * 1024 * 1024;
 
 /** Lo que el backend espera en el multipart, salga de la cámara o del carrete. */
-function fileFromAsset(asset: ImagePicker.ImagePickerAsset): { uri: string; name: string; mimeType: string } {
+function fileFromAsset(
+  asset: ImagePicker.ImagePickerAsset,
+): { uri: string; name: string; mimeType: string; width?: number; height?: number; fileSize?: number } {
   const isVideo = asset.type === 'video' || (asset.mimeType ?? '').startsWith('video/');
   return {
     uri: asset.uri,
     name: asset.fileName ?? (isVideo ? 'story.mp4' : 'story.jpg'),
     mimeType: asset.mimeType ?? (isVideo ? 'video/mp4' : 'image/jpeg'),
+    ...(asset.width ? { width: asset.width } : {}),
+    ...(asset.height ? { height: asset.height } : {}),
+    ...(asset.fileSize ? { fileSize: asset.fileSize } : {}),
   };
 }
 
@@ -520,10 +528,19 @@ export function StoriesBar() {
     void handleFromCamera();
   }
 
-  function submitPicked(result: ImagePicker.ImagePickerResult) {
+  async function submitPicked(result: ImagePicker.ImagePickerResult) {
     const asset = result.canceled ? null : result.assets?.[0];
     if (!asset) return;
-    const file = fileFromAsset(asset);
+    // Límite de vídeo antes de subir (M05): el servidor lo rechazaría tras gastar la subida.
+    if (
+      (asset.type === 'video' || (asset.mimeType ?? '').startsWith('video/')) &&
+      asset.fileSize !== undefined && asset.fileSize > STORY_VIDEO_MAX_BYTES
+    ) {
+      notify.error('Ese vídeo pesa demasiado. Elige uno más corto (máximo 15 segundos).');
+      return;
+    }
+    // Fotos a 1440 px antes de subir (M05); vídeos y fallos pasan sin tocar.
+    const file = await shrinkPickedImage(fileFromAsset(asset));
     // Se lee del store al enviar, no del cierre del render: lo que cuenta es la elección vigente.
     const { audienceMode: mode, reviewBeforePublish: review } = useStoryPrefs.getState();
     if (mode === 'SELECTED_CONNECTIONS' && recipientIds.length === 0) {
@@ -570,7 +587,7 @@ export function StoriesBar() {
       notify.error('Se necesita acceso a la cámara para publicar una story.');
       return;
     }
-    submitPicked(
+    void submitPicked(
       await ImagePicker.launchCameraAsync({
         mediaTypes: STORY_MEDIA_TYPES,
         quality: 0.85,
@@ -586,7 +603,13 @@ export function StoriesBar() {
       notify.error('Se necesita acceso a la galería para publicar una story.');
       return;
     }
-    submitPicked(await ImagePicker.launchImageLibraryAsync({ mediaTypes: STORY_MEDIA_TYPES, quality: 0.85 }));
+    void submitPicked(
+      await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: STORY_MEDIA_TYPES,
+        quality: 0.85,
+        videoMaxDuration: STORY_VIDEO_MAX_SECONDS,
+      }),
+    );
   }
 
   /**

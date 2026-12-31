@@ -5,6 +5,7 @@ import type { DiscoveryIntent, MusicVisibility, SocialMapBounds, SocialMapCoordi
 import {
   bodyMeasurementSchema,
   connectionSchema,
+  conversationPageSchema,
   conversationSummarySchema,
   pendingRepliesSchema,
   discoveryPassEntrySchema,
@@ -764,6 +765,13 @@ export const facilitiesService = {
 export const chatService = {
   listConversations: () =>
     apiClient.request('/me/conversations', z.array(conversationSummarySchema), { method: 'GET' }),
+  /** Una página de la lista (M01): `cursor` es el `nextCursor` de la anterior. */
+  listConversationsPage: (params: { limit: number; cursor?: string | null }) =>
+    apiClient.request(
+      `/me/conversations?${new URLSearchParams({ limit: String(params.limit), ...(params.cursor ? { cursor: params.cursor } : {}) }).toString()}`,
+      conversationPageSchema,
+      { method: 'GET' },
+    ),
   /** Matches que esperan tu respuesta: lo que lee el widget «Matches». */
   pendingReplies: () =>
     apiClient.request('/me/conversations/pending-replies', pendingRepliesSchema, { method: 'GET' }),

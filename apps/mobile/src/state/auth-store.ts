@@ -12,6 +12,7 @@ import {
   setSessionLostHandler,
 } from '@/api/client';
 import { endSession } from '@/lib/end-session';
+import { closeChatSocket } from '@/hooks/chat-socket-registry';
 import { wipeClosedAccount } from '@/lib/closed-account';
 import { ApiError } from '@gymsheet/api-client';
 import { principalCache, secureStoreAuthStorage } from '@/storage/secure-store';
@@ -242,6 +243,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         parkForQuickLogin: (refreshToken) => parkForQuickLogin(refreshToken, get().principal?.id ?? ''),
         clearCachedFiles,
       });
+      // The chat socket is authenticated as the account that just left.
+      closeChatSocket();
       // The legal block belongs to the account that just left.
       useLegalGateStore.getState().clear();
       setActiveTenant(null);
@@ -253,6 +256,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         clearTokens: () => secureStoreAuthStorage.clearTokens(),
         disableQuickLogin: turnOffQuickLogin,
         signOut: () => {
+          closeChatSocket();
           useLegalGateStore.getState().clear();
           setActiveTenant(null);
           set({ status: 'unauthenticated', principal: null, emailVerified: null, farewell: true });
