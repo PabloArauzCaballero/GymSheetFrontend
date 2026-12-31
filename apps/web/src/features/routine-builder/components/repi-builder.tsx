@@ -5,6 +5,7 @@ import { useEffect, useReducer } from 'react';
 import {
   answersFromProfile,
   createRepiSession,
+  isPoolEmpty,
   isRepiReady,
   repiSessionReducer,
   type RepiAnswers,
@@ -19,7 +20,10 @@ import { Question } from './repi-questions';
 
 function Thinking() {
   return (
-    <p aria-live="polite" className="mx-auto py-24 text-center text-[15px] text-[var(--text-muted)]">
+    <p
+      aria-live="polite"
+      className="mx-auto py-24 text-center text-[15px] text-[var(--text-muted)]"
+    >
       Repi está pensando tu rutina…
     </p>
   );
@@ -30,18 +34,28 @@ function Flow({
   pool,
   poolFailed,
   retry,
-}: Readonly<{ known: RepiAnswers; pool: EnginePool | undefined; poolFailed: boolean; retry: () => void }>) {
+}: Readonly<{
+  known: RepiAnswers;
+  pool: EnginePool | undefined;
+  poolFailed: boolean;
+  retry: () => void;
+}>) {
   const [session, dispatch] = useReducer(repiSessionReducer, known, createRepiSession);
   const ready = isRepiReady(session);
   useEffect(() => {
-    if (ready && pool && !session.proposal) dispatch({ type: 'build', pool });
+    if (ready && pool && !isPoolEmpty(pool) && !session.proposal) dispatch({ type: 'build', pool });
   }, [ready, pool, session.proposal]);
 
-  if (ready && poolFailed) {
+  const empty = isPoolEmpty(pool);
+  if (ready && (poolFailed || empty)) {
     return (
       <div className="mx-auto grid max-w-xl gap-4 py-12">
-        <h1 className="display-title">Algo falló</h1>
-        <p className="text-[15px] text-[var(--text-muted)]">No pudimos cargar los ejercicios. Revisa tu conexión.</p>
+        <h1 className="display-title">{empty ? 'Aún no podemos armarla' : 'Algo falló'}</h1>
+        <p className="text-[15px] text-[var(--text-muted)]">
+          {empty
+            ? 'Todavía no tenemos ejercicios listos para armar tu rutina. Inténtalo de nuevo en un rato o ármala tú.'
+            : 'No pudimos cargar los ejercicios. Revisa tu conexión.'}
+        </p>
         <Button onClick={retry} variant="primary">
           Reintentar
         </Button>
@@ -53,7 +67,8 @@ function Flow({
   }
   const current = session.questions[session.step];
   if (!ready && current) return <Question dispatch={dispatch} id={current} session={session} />;
-  if (session.proposal && pool) return <Proposal dispatch={dispatch} pool={pool} session={session} />;
+  if (session.proposal && pool && !empty)
+    return <Proposal dispatch={dispatch} pool={pool} session={session} />;
   return <Thinking />;
 }
 

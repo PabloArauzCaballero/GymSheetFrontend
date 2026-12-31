@@ -1,5 +1,5 @@
-import bundled from '../data/engine-pool.json';
-import type { EnginePool, PoolExercise } from './types';
+import bundled from "../data/engine-pool.json";
+import type { EnginePool, PoolExercise } from "./types";
 
 /**
  * Pool curado inicial (≈160 ejercicios con rasgos), el mismo que siembra el

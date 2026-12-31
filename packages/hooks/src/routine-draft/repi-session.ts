@@ -6,13 +6,13 @@ import {
   type EnginePool,
   type PoolExercise,
   type RoutineProposal,
-} from '@gymsheet/routine-engine';
+} from "@gymsheet/routine-engine";
 import {
   answersToInput,
   pendingQuestions,
   type RepiAnswers,
   type RepiQuestionId,
-} from './repi-builder';
+} from "./repi-builder";
 
 /**
  * Estado de «Repi te la arma»: las preguntas que faltan, las respuestas y la
@@ -30,19 +30,31 @@ export type RepiSession = {
 };
 
 export type RepiSessionAction =
-  | { type: 'answer'; id: RepiQuestionId; value: RepiAnswers[keyof RepiAnswers] }
-  | { type: 'reset'; known: RepiAnswers }
-  | { type: 'skip' }
-  | { type: 'back' }
-  | { type: 'build'; pool: EnginePool }
-  | { type: 'another'; pool: EnginePool }
-  | { type: 'swap'; day: number; index: number; exercise: PoolExercise }
-  | { type: 'sets'; day: number; index: number; delta: 1 | -1 }
-  | { type: 'remove'; day: number; index: number }
-  | { type: 'undo' };
+  | {
+      type: "answer";
+      id: RepiQuestionId;
+      value: RepiAnswers[keyof RepiAnswers];
+    }
+  | { type: "reset"; known: RepiAnswers }
+  | { type: "skip" }
+  | { type: "back" }
+  | { type: "build"; pool: EnginePool }
+  | { type: "another"; pool: EnginePool }
+  | { type: "swap"; day: number; index: number; exercise: PoolExercise }
+  | { type: "sets"; day: number; index: number; delta: 1 | -1 }
+  | { type: "remove"; day: number; index: number }
+  | { type: "undo" }
+  | { type: "clearUndo" };
 
 export function createRepiSession(known: RepiAnswers): RepiSession {
-  return { answers: known, questions: pendingQuestions(known), step: 0, seed: 0, proposal: null, undo: null };
+  return {
+    answers: known,
+    questions: pendingQuestions(known),
+    step: 0,
+    seed: 0,
+    proposal: null,
+    undo: null,
+  };
 }
 
 /** ¿Ya se respondieron o saltaron todas las preguntas? */
@@ -50,47 +62,110 @@ export function isRepiReady(session: RepiSession): boolean {
   return session.step >= session.questions.length;
 }
 
+/** ¿El pool llegó sin ejercicios? (catálogo aún sin rasgos): no hay con qué armar nada. */
+export function isPoolEmpty(
+  pool: { exercises: readonly unknown[] } | undefined,
+): boolean {
+  return !!pool && pool.exercises.length === 0;
+}
+
 export function repiInput(session: RepiSession, pool: EnginePool) {
   return answersToInput(session.answers, pool, session.seed);
 }
 
-export function repiSessionReducer(session: RepiSession, action: RepiSessionAction): RepiSession {
+export function repiSessionReducer(
+  session: RepiSession,
+  action: RepiSessionAction,
+): RepiSession {
   switch (action.type) {
-    case 'reset':
+    case "reset":
       return createRepiSession(action.known);
-    case 'answer':
+    case "answer":
       return {
         ...session,
         answers: { ...session.answers, [action.id]: action.value },
         step: Math.min(session.step + 1, session.questions.length),
         proposal: null,
       };
-    case 'skip':
-      return { ...session, step: Math.min(session.step + 1, session.questions.length), proposal: null };
-    case 'back':
-      return { ...session, step: Math.max(session.step - 1, 0), proposal: null, undo: null };
-    case 'build':
-      return { ...session, proposal: generateProposal(answersToInput(session.answers, action.pool, session.seed)), undo: null };
-    case 'another': {
+    case "skip":
+      return {
+        ...session,
+        step: Math.min(session.step + 1, session.questions.length),
+        proposal: null,
+      };
+    case "back":
+      return {
+        ...session,
+        step: Math.max(session.step - 1, 0),
+        proposal: null,
+        undo: null,
+      };
+    case "build":
+      return {
+        ...session,
+        proposal: generateProposal(
+          answersToInput(session.answers, action.pool, session.seed),
+        ),
+        undo: null,
+      };
+    case "another": {
       const seed = session.seed + 1;
-      return { ...session, seed, proposal: generateProposal(answersToInput(session.answers, action.pool, seed)), undo: null };
+      return {
+        ...session,
+        seed,
+        proposal: generateProposal(
+          answersToInput(session.answers, action.pool, seed),
+        ),
+        undo: null,
+      };
     }
-    case 'swap':
+    case "swap":
       return session.proposal
-        ? { ...session, proposal: swapExercise(session.proposal, action.day, action.index, action.exercise), undo: null }
+        ? {
+            ...session,
+            proposal: swapExercise(
+              session.proposal,
+              action.day,
+              action.index,
+              action.exercise,
+            ),
+            undo: null,
+          }
         : session;
-    case 'sets': {
-      const current = session.proposal?.days[action.day]?.exercises[action.index];
+    case "sets": {
+      const current =
+        session.proposal?.days[action.day]?.exercises[action.index];
       return session.proposal && current
-        ? { ...session, proposal: setExerciseSets(session.proposal, action.day, action.index, current.sets + action.delta), undo: null }
+        ? {
+            ...session,
+            proposal: setExerciseSets(
+              session.proposal,
+              action.day,
+              action.index,
+              current.sets + action.delta,
+            ),
+            undo: null,
+          }
         : session;
     }
-    case 'remove':
+    case "remove":
       return session.proposal
-        ? { ...session, undo: session.proposal, proposal: removeExercise(session.proposal, action.day, action.index) }
+        ? {
+            ...session,
+            undo: session.proposal,
+            proposal: removeExercise(
+              session.proposal,
+              action.day,
+              action.index,
+            ),
+          }
         : session;
-    case 'undo':
-      return session.undo ? { ...session, proposal: session.undo, undo: null } : session;
+    case "undo":
+      return session.undo
+        ? { ...session, proposal: session.undo, undo: null }
+        : session;
+    case "clearUndo":
+      return session.undo ? { ...session, undo: null } : session;
     default:
       return session;
   }

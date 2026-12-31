@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   WEEKDAY_NAMES,
   WIZARD_STEPS,
@@ -11,103 +11,46 @@ import {
   type RepiSession,
   type RepiSessionAction,
 } from '@gymsheet/hooks';
-import { alternativesFor, type EnginePool, type PoolExercise, type ProposalExercise } from '@gymsheet/routine-engine';
+import {
+  alternativesFor,
+  type EnginePool,
+  type PoolExercise,
+} from '@gymsheet/routine-engine';
 import { dispatchRoutineDraft } from '@/features/routine-wizard/draft-store';
 import { wizardStepPath } from '@/features/routine-wizard/paths';
 import { Button, ButtonLink } from '@/shared/components/ui/button';
 import { ChoiceChip } from '@/shared/components/ui/choice-chip';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
+import { ExerciseRow, findRemoved } from './repi-exercise-row';
 
 type Dispatch = (action: RepiSessionAction) => void;
 
 const REVIEW_STEP = WIZARD_STEPS.findIndex((step) => step.id === 'revision');
 const DAYS_STEP = WIZARD_STEPS.findIndex((step) => step.id === 'dias');
 
-function restLabel(seconds: number): string {
-  return seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
-}
-
-
-function ExerciseRow({
-  item,
-  day,
-  index,
+export function Proposal({
+  session,
   dispatch,
-  onSwap,
-}: Readonly<{ item: ProposalExercise; day: number; index: number; dispatch: Dispatch; onSwap: () => void }>) {
-  return (
-    <li className="grid gap-1 py-3" data-testid={`exercise-${day}-${index}`}>
-      <p className="text-[16px] font-semibold">{item.nameEs}</p>
-      <p className="text-[13px] text-[var(--text-muted)]">
-        {`${item.repsMin}-${item.repsMax} repeticiones · RIR ${item.rir} · descanso ${restLabel(item.restSec)}`}
-      </p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center">
-          <Button
-            aria-label={`Una serie menos de ${item.nameEs}`}
-            disabled={item.sets <= 1}
-            onClick={() => dispatch({ type: 'sets', day, index, delta: -1 })}
-            size="icon"
-            variant="ghost"
-          >
-            <Minus className="size-4" />
-          </Button>
-          <span aria-live="polite" className="min-w-[76px] text-center text-[15px] font-semibold">
-            {`${item.sets} ${item.sets === 1 ? 'serie' : 'series'}`}
-          </span>
-          <Button
-            aria-label={`Una serie más de ${item.nameEs}`}
-            disabled={item.sets >= 8}
-            onClick={() => dispatch({ type: 'sets', day, index, delta: 1 })}
-            size="icon"
-            variant="ghost"
-          >
-            <Plus className="size-4" />
-          </Button>
-        </div>
-        <div className="flex items-center">
-          <Button aria-label={`Cambiar ${item.nameEs}`} data-testid={`swap-${day}-${index}`} onClick={onSwap} size="sm" variant="ghost">
-            Cambiar
-          </Button>
-          <Button
-            aria-label={`Quitar ${item.nameEs}`}
-            data-testid={`remove-${day}-${index}`}
-            onClick={() => dispatch({ type: 'remove', day, index })}
-            size="icon"
-            variant="ghost"
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-function findRemoved(
-  before: NonNullable<RepiSession['proposal']>,
-  after: NonNullable<RepiSession['proposal']>,
-): string | null {
-  for (let d = 0; d < before.days.length; d += 1) {
-    const prev = before.days[d]?.exercises ?? [];
-    const next = after.days[d]?.exercises ?? [];
-    if (prev.length !== next.length) {
-      return prev.find((item, i) => next[i]?.exerciseId !== item.exerciseId)?.nameEs ?? null;
-    }
-  }
-  return null;
-}
-
-export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSession; dispatch: Dispatch; pool: EnginePool }>) {
+  pool,
+}: Readonly<{ session: RepiSession; dispatch: Dispatch; pool: EnginePool }>) {
   const router = useRouter();
   const proposal = session.proposal;
   const [why, setWhy] = useState<string | null>(null);
   const [swap, setSwap] = useState<{ day: number; index: number } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const alternatives = useMemo<PoolExercise[]>(
-    () => (proposal && swap ? alternativesFor(repiInput(session, pool), proposal, swap.day, swap.index, 5) : []),
+    () =>
+      proposal && swap
+        ? alternativesFor(repiInput(session, pool), proposal, swap.day, swap.index, 5)
+        : [],
     [proposal, swap, session, pool],
   );
+  const hasUndo = session.undo !== null;
+  useEffect(() => {
+    if (!hasUndo) return;
+    const timer = setTimeout(() => dispatch({ type: 'clearUndo' }), 6000);
+    return () => clearTimeout(timer);
+  }, [hasUndo, session.undo, dispatch]);
   if (!proposal) return null;
   const accept = () => {
     dispatchRoutineDraft({ type: 'hidratar', draft: proposalToDraft(proposal), paso: REVIEW_STEP });
@@ -139,7 +82,11 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
         </p>
       </header>
       {proposal.warnings.map((warning) => (
-        <p className="rounded-[var(--radius-lg)] bg-[var(--surface-low)] p-4 text-[15px] text-[var(--text-secondary,var(--text))]" key={warning} role="alert">
+        <p
+          className="rounded-[var(--radius-lg)] bg-[var(--surface-low)] p-4 text-[15px] text-[var(--text-secondary,var(--text))]"
+          key={warning}
+          role="alert"
+        >
           {warning}
         </p>
       ))}
@@ -158,11 +105,17 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
           ))}
         </div>
         {selected ? (
-          <p className="rounded-[var(--radius-lg)] bg-[var(--surface-low)] p-4 text-[15px] leading-6">{selected.text}</p>
+          <p className="rounded-[var(--radius-lg)] bg-[var(--surface-low)] p-4 text-[15px] leading-6">
+            {selected.text}
+          </p>
         ) : null}
       </section>
       {proposal.days.map((day, dayIndex) => (
-        <section aria-label={`${WEEKDAY_NAMES[day.weekday]} · ${day.label}`} className="grid gap-2" key={`${day.weekday}-${day.label}`}>
+        <section
+          aria-label={`${WEEKDAY_NAMES[day.weekday]} · ${day.label}`}
+          className="grid gap-2"
+          key={`${day.weekday}-${day.label}`}
+        >
           <div className="flex items-baseline justify-between">
             <h2 className="text-[18px] font-semibold">{`${WEEKDAY_NAMES[day.weekday]} · ${day.label}`}</h2>
             <span className="text-[13px] text-[var(--text-muted)]">{`${day.estimatedMinutes} min`}</span>
@@ -186,6 +139,11 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
           </ul>
         </section>
       ))}
+      <div className="flex justify-center">
+        <Button data-testid="repi-discard" onClick={() => setDiscarding(true)} variant="ghost">
+          Descartar y armarla yo
+        </Button>
+      </div>
       <div
         aria-label="Acciones de la propuesta"
         className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 grid gap-2 rounded-[var(--radius-lg)] lg:bottom-0 lg:rounded-b-none lg:rounded-t-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-low)] px-4 py-3 lg:border-b-0"
@@ -195,23 +153,27 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
         {removed ? (
           <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-highest)] pl-4">
             <p aria-live="polite" className="truncate text-[15px]">{`Quitaste ${removed}`}</p>
-            <Button data-testid="undo-remove" onClick={() => dispatch({ type: 'undo' })} size="sm" variant="ghost">
+            <Button
+              data-testid="undo-remove"
+              onClick={() => dispatch({ type: 'undo' })}
+              size="sm"
+              variant="ghost"
+            >
               Deshacer
             </Button>
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button data-testid="repi-discard" onClick={() => setDiscarding(true)} variant="ghost">
-            Descartar y armarla yo
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            data-testid="repi-another"
+            onClick={() => dispatch({ type: 'another', pool })}
+            variant="secondary"
+          >
+            Otra opción
           </Button>
-          <div className="flex gap-2">
-            <Button data-testid="repi-another" onClick={() => dispatch({ type: 'another', pool })} variant="secondary">
-              Otra opción
-            </Button>
-            <Button data-testid="repi-accept" onClick={accept} variant="primary">
-              Aceptar rutina
-            </Button>
-          </div>
+          <Button data-testid="repi-accept" onClick={accept} variant="primary">
+            Aceptar rutina
+          </Button>
         </div>
       </div>
       <Dialog onOpenChange={(open) => !open && setSwap(null)} open={swap !== null}>
@@ -222,7 +184,13 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
                 <button
                   className="min-h-14 w-full rounded-[var(--radius-lg)] bg-[var(--surface-low)] px-4 text-left text-[17px] font-semibold hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--volt)]"
                   onClick={() => {
-                    if (swap) dispatch({ type: 'swap', day: swap.day, index: swap.index, exercise: option });
+                    if (swap)
+                      dispatch({
+                        type: 'swap',
+                        day: swap.day,
+                        index: swap.index,
+                        exercise: option,
+                      });
                     setSwap(null);
                   }}
                   type="button"
@@ -232,7 +200,9 @@ export function Proposal({ session, dispatch, pool }: Readonly<{ session: RepiSe
               </li>
             ))}
             {alternatives.length === 0 ? (
-              <li className="text-[15px] text-[var(--text-muted)]">No hay otra opción con tu material y tus molestias.</li>
+              <li className="text-[15px] text-[var(--text-muted)]">
+                No hay otra opción con tu material y tus molestias.
+              </li>
             ) : null}
           </ul>
         </DialogContent>
