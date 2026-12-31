@@ -29,10 +29,13 @@ function mapRows(
   queryClient.setQueryData<PagedData>(CONVERSATIONS_PAGED_KEY, (current) =>
     current ? { ...current, pages: current.pages.map((page) => ({ ...page, items: update(page.items) })) } : current,
   );
-  queryClient.setQueriesData<ConversationSummary>({ queryKey: ['chat', 'conversations', 'row'] }, (current) =>
+  queryClient.setQueriesData<ConversationSummary>({ queryKey: ROW_ROOT }, (current) =>
     current ? update([current])[0] : current,
   );
 }
+
+const ROW_ROOT = ['chat', 'conversations', 'row'] as const;
+const isRowQuery = (key: readonly unknown[]) => key[2] === 'row';
 
 /** Cambia campos de una fila en las dos formas de la caché. */
 export function patchConversation(
@@ -47,6 +50,8 @@ export function patchConversation(
 /** Quita la fila (chat cerrado o revocado). */
 export function removeConversation(queryClient: QueryClient, conversationId: string): void {
   mapRows(queryClient, (rows) => rows.filter((row) => row.conversationId !== conversationId));
+  // `setQueriesData` con undefined no cambia nada: la fila de cabecera se descarta.
+  queryClient.removeQueries({ queryKey: conversationRowKey(conversationId), exact: true });
 }
 
 /** La fila de una conversación, de cualquiera de las formas de la caché. */
@@ -66,7 +71,12 @@ export function findCachedConversation(queryClient: QueryClient, conversationId:
  * está mirando. Se vuelve a traer una sola vez al salir (`refreshConversations`).
  */
 export function markConversationsStale(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY, refetchType: 'none' });
+  // La fila de cabecera se parcha en sitio: invalidarla reintroduciria la lista completa al reabrir.
+  void queryClient.invalidateQueries({
+    queryKey: CONVERSATIONS_KEY,
+    refetchType: 'none',
+    predicate: (query) => !isRowQuery(query.queryKey),
+  });
 }
 
 /** Refresco real (al salir del hilo, o desde la bandeja). */

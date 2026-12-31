@@ -37,12 +37,12 @@ function jpegName(name: string): string {
 }
 
 /**
- * Devuelve el archivo a subir. Solo imágenes; los vídeos y los GIF/WebP animados
+ * Devuelve el archivo a subir. Solo JPEG/HEIC (un PNG puede llevar transparencia que JPEG aplanaría); los vídeos y los GIF/WebP animados
  * pasan tal cual. Cualquier fallo del transformador (módulo nativo ausente en
  * una app instalada, memoria) devuelve el original: subir grande es mejor que no subir.
  */
 export async function prepareImageForUpload<T extends PickedImage>(file: T, shrink: ImageShrinker): Promise<T> {
-  if (!/^image\/(jpe?g|png|heic|heif)$/iu.test(file.mimeType)) return file;
+  if (!/^image\/(jpe?g|heic|heif)$/iu.test(file.mimeType)) return file;
   const resize = planImageResize(file.width, file.height);
   if (!resize && file.fileSize !== undefined && file.fileSize < UPLOAD_IMAGE_SKIP_BELOW_BYTES) return file;
   try {

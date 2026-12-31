@@ -1103,6 +1103,8 @@ export default function ChatThreadScreen() {
   async function pickedFromShrunk(asset: ImagePicker.ImagePickerAsset, viewOnce = false): Promise<PickedMedia> {
     const picked = pickedFrom(asset, viewOnce);
     if (picked.kind !== 'image') return picked;
+    // Mientras se reduce la foto el compositor figura ocupado y no admite otra eleccion.
+    setSendingMedia(true);
     const shrunk = await shrinkPickedImage({
       uri: picked.uri,
       name: picked.name,
@@ -1111,6 +1113,7 @@ export default function ChatThreadScreen() {
       ...(asset.height ? { height: asset.height } : {}),
       ...(asset.fileSize ? { fileSize: asset.fileSize } : {}),
     });
+    setSendingMedia(false);
     return { ...picked, uri: shrunk.uri, name: shrunk.name, mimeType: shrunk.mimeType };
   }
 
@@ -1123,7 +1126,7 @@ export default function ChatThreadScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
-      quality: 0.85,
+      quality: 1,
       // HEIC no está entre los formatos que acepta el servidor: «compatible»
       // hace que iOS entregue JPEG / MP4.
       preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
@@ -1142,7 +1145,7 @@ export default function ChatThreadScreen() {
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images', 'videos'],
-      quality: 0.85,
+      quality: 1,
       videoMaxDuration: 120,
     });
     const asset = result.canceled ? null : result.assets?.[0];

@@ -495,15 +495,18 @@ export function StoriesBar() {
       notify.error(error.message);
     },
   });
+  // `preparing`: la foto se reduce antes de subir y puede tardar; se bloquea el selector entonces.
+  const [preparing, setPreparing] = useState(false);
+  const busy = upload.isPending || preparing;
 
   function retryUpload() {
     const attempt = uploadAttemptRef.current;
-    if (attempt && !upload.isPending) upload.mutate(attempt);
+    if (attempt && !busy) upload.mutate(attempt);
   }
 
   /** Los tres puntos: ajustes de publicación (audiencia, galería, vista previa). */
   function openSettingsSheet() {
-    if (upload.isPending) return;
+    if (busy) return;
     setSourceVisible(true);
   }
 
@@ -514,7 +517,7 @@ export function StoriesBar() {
    */
   function startStory() {
     // Una subida a la vez: sin esto, pulsar «+» tres veces lanza tres stories.
-    if (upload.isPending) return;
+    if (busy) return;
     const prefs = useStoryPrefs.getState();
     // Sin los ajustes cargados no se sabe a quién iría: no se publica a ciegas.
     if (!prefs.hydrated) {
@@ -540,7 +543,13 @@ export function StoriesBar() {
       return;
     }
     // Fotos a 1440 px antes de subir (M05); vídeos y fallos pasan sin tocar.
-    const file = await shrinkPickedImage(fileFromAsset(asset));
+    setPreparing(true);
+    let file: Awaited<ReturnType<typeof shrinkPickedImage>>;
+    try {
+      file = await shrinkPickedImage(fileFromAsset(asset));
+    } finally {
+      setPreparing(false);
+    }
     // Se lee del store al enviar, no del cierre del render: lo que cuenta es la elección vigente.
     const { audienceMode: mode, reviewBeforePublish: review } = useStoryPrefs.getState();
     if (mode === 'SELECTED_CONNECTIONS' && recipientIds.length === 0) {
@@ -590,7 +599,7 @@ export function StoriesBar() {
     void submitPicked(
       await ImagePicker.launchCameraAsync({
         mediaTypes: STORY_MEDIA_TYPES,
-        quality: 0.85,
+        quality: 1,
         videoMaxDuration: STORY_VIDEO_MAX_SECONDS,
       }),
     );
@@ -606,7 +615,7 @@ export function StoriesBar() {
     void submitPicked(
       await ImagePicker.launchImageLibraryAsync({
         mediaTypes: STORY_MEDIA_TYPES,
-        quality: 0.85,
+        quality: 1,
         videoMaxDuration: STORY_VIDEO_MAX_SECONDS,
       }),
     );
@@ -685,12 +694,12 @@ export function StoriesBar() {
               numberOfLines={1}
               style={{ color: colors.textMuted, fontSize: fontSizes.xs, maxWidth: COLUMN_WIDTH }}
             >
-              {upload.isPending ? 'Publicando…' : 'Tu historia'}
+              {busy ? 'Publicando…' : 'Tu historia'}
             </Text>
             {/* Ajustes de story: esquina superior del anillo, simétrica al «+». */}
             <PressableScale
               accessibilityLabel="Ajustes de story"
-              disabled={upload.isPending}
+              disabled={busy}
               hitSlop={10}
               onPress={openSettingsSheet}
               scaleTo={0.88}
@@ -718,9 +727,9 @@ export function StoriesBar() {
               </Pressable>
             ) : null}
             <PressableScale
-              accessibilityLabel={upload.isPending ? 'Publicando story…' : 'Agregar story'}
-              accessibilityState={{ disabled: upload.isPending, busy: upload.isPending }}
-              disabled={upload.isPending}
+              accessibilityLabel={busy ? 'Publicando story…' : 'Agregar story'}
+              accessibilityState={{ disabled: busy, busy: busy }}
+              disabled={busy}
               hitSlop={ADD_BADGE_HIT_SLOP}
               onPress={startStory}
               scaleTo={0.88}
@@ -739,7 +748,7 @@ export function StoriesBar() {
                 borderColor: colors.background,
               }}
             >
-              {upload.isPending ? (
+              {busy ? (
                 <ActivityIndicator color={colors.background} size="small" style={{ transform: [{ scale: 0.7 }] }} />
               ) : (
                 <Ionicons color={colors.background} name="add" size={14} />
@@ -775,7 +784,7 @@ export function StoriesBar() {
 
       <StorySourceSheet
         audienceMode={audienceMode}
-        disabled={upload.isPending}
+        disabled={busy}
         onCamera={() => void handleFromCamera()}
         onClose={() => setSourceVisible(false)}
         onAudienceModeChange={setAudienceMode}

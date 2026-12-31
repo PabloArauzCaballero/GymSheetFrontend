@@ -34,3 +34,10 @@ describe('prepareImageForUpload', () => {
     assert.equal(await prepareImageForUpload(file, async () => { throw new Error('no native'); }), file);
   });
 });
+
+describe('prepareImageForUpload PNG', () => {
+  it('deja intacto un PNG: JPEG aplanaria su transparencia', async () => {
+    const png = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png', width: 4000, height: 3000 };
+    assert.equal(await prepareImageForUpload(png, shrink), png);
+  });
+});
