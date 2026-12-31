@@ -32,7 +32,9 @@ export function ActiveRoutineScreen() {
   const router = useRouter();
   const { tipo } = useLocalSearchParams<{ tipo?: string }>();
   const programs = useActivePrograms();
-  const strength = programs.data?.fuerza ?? programs.data?.pendienteDecision ?? null;
+  const strength = programs.data?.fuerza ?? null;
+  // Ya terminó: solo se muestra su tarjeta «¿Qué sigue?», nunca como «hoy» ni con días.
+  const pending = strength ? null : (programs.data?.pendienteDecision ?? null);
   const cardio = programs.data?.cardio ?? null;
 
   const routine = useQuery({
@@ -78,7 +80,7 @@ export function ActiveRoutineScreen() {
         <>
           <KindSwitch active={{ gym: Boolean(strength), cardio: Boolean(cardio) }} onChange={setKind} value={kind} />
           {kind === 'gym' ? (
-            <GymPane program={strength} />
+            <GymPane pending={pending} program={strength} />
           ) : (
             <CardioPane program={cardio} strengthToday={gymToday} />
           )}
@@ -155,13 +157,20 @@ function KindSwitch({
   );
 }
 
-function GymPane({ program }: { program: Program | null }) {
+function GymPane({ program, pending }: { program: Program | null; pending: Program | null }) {
   const router = useRouter();
   const routine = useQuery({
     queryKey: ['routine', program?.rutinaId],
     queryFn: () => routineService.get(program?.rutinaId ?? ''),
     enabled: Boolean(program?.rutinaId),
   });
+  if (!program && pending) {
+    return (
+      <View style={{ gap: spacing.xl }} testID="active-routine-pending">
+        <StrengthProgramCard program={pending} />
+      </View>
+    );
+  }
   if (!program) {
     return (
       <EmptyState

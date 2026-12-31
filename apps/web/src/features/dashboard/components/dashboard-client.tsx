@@ -23,6 +23,7 @@ import { Skeleton } from '@/shared/components/feedback/skeleton';
 import { PageHeader } from '@/shared/components/layout/page-header';
 import { IconBadge } from '@/shared/components/mobile/icon-badge';
 import { Divider, ListCard, NavRow } from '@/shared/components/mobile/nav-row';
+import { PendingDecisionRow } from './pending-decision-row';
 import { Section } from '@/shared/components/mobile/section';
 import { WeekDots } from '@/shared/components/mobile/week-dots';
 import { Badge } from '@/shared/components/ui/badge';
@@ -146,15 +147,7 @@ export function DashboardClient({ firstName }: Readonly<{ firstName?: string }> 
               routine={routine.data}
             />
           </span>
-          {pending ? (
-            <ListCard data-testid="pending-decision">
-              <NavRow
-                href={`/programs/${pending.id}`}
-                subtitle="Decide si lo repites o eliges otra rutina."
-                title={pending.rutinaNombre ? `Terminó ${pending.rutinaNombre}` : 'Terminó tu programa'}
-              />
-            </ListCard>
-          ) : null}
+          <PendingDecisionRow program={pending} />
         </div>
 
         <div className="grid gap-8">

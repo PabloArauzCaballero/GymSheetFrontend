@@ -6,7 +6,7 @@ const buttonSource = await readFile(new URL('./ui.tsx', import.meta.url), 'utf8'
 const chatSource = await readFile(new URL('../../app/(app)/chat/[id].tsx', import.meta.url), 'utf8');
 
 test('Button forwards explicit accessibility labels to the native pressable', () => {
-  assert.ok(/accessibilityLabel=\{accessibilityLabel\}/u.test(buttonSource),
+  assert.ok(/accessibilityLabel=\{accessibilityLabel \?\? label\}/u.test(buttonSource),
     'Button must pass its accessibilityLabel to AnimatedPressable');
 });
 
