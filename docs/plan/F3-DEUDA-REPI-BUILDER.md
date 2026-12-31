@@ -1,17 +1,23 @@
-# F3 Repi te la arma: deuda declarada (2026-12-30)
+# F3 Repi te la arma: estado y deuda restante (vuelta 3, 2026-12-30)
 
-Fuera de esta ola, con su causa y el siguiente paso:
+## Cerrado en la vuelta 3
+- **A01**: «Elegir plantilla» abre un selector (web `/routines/new/plantilla`, móvil `routines/new/plantilla`) con las
+  3 recomendaciones de `GET /routines/recommended` (ruta añadida a `backend-route-policy.ts` con test). «Usar como base»
+  copia la rutina (`POST /routines/:id/copy`) y abre su detalle, ya editable. Es una desviación del plan, que pedía
+  hidratar el borrador: copiar reutiliza un endpoint existente y conserva la atribución. Sin recomendaciones ofrece «La armo yo».
+- **A02**: el onboarding (web y móvil) pregunta, opcional, minutos por sesión, músculos de foco (máx. 3) y molestias
+  (estas exigen el permiso de salud). Tras las preguntas de Repi se ofrece «Guardar en mi perfil» si el perfil no lo sabía.
+  Lógica compartida en `packages/hooks` (`onboarding-extras.ts`, con tests).
+- Re-enlace de rasgos: `yarn db:traits:relink` (idempotente) y aviso `exercise_traits.low_coverage` por debajo del 90 %.
+- Paridad del pool: ambos repos comprueban el sha256 del pool (constante idéntica en cada test).
+- `daysAvailable` pasa a 1-7 (lunes = 1), igual que el motor. Ningún cliente lo enviaba aún.
+- Aviso de «Deshacer» con región `aria-live` siempre montada.
+- «Descartar y armarla yo» queda como enlace de texto bajo la lista, no en la barra fija: decisión de diseño (la barra
+  fija solo lleva las dos acciones frecuentes, Otra opción y Aceptar).
 
-1. **A02 (parcial): el onboarding no recoge los campos nuevos.** El backend ya acepta `sessionMinutes`, `limitations`
-   (con consentimiento de salud), `focusMuscles`, `sport` y `daysAvailable` (0 = lunes, 6 = domingo; el motor usa 1-7).
-   Ninguna pantalla de onboarding los envía todavía, por eso Repi los pregunta en cada rutina («No se guarda en tu perfil»).
-   Siguiente paso: pasos opcionales con «Saltar» en onboarding móvil y web, y «Guardar en mi perfil» tras responder.
-   Guardar el equipo del gimnasio en `onboarding.tsx:193` va con ese trabajo.
-2. **A01 (parcial): «Elegir plantilla» solo enlaza al catálogo** (`/routines` en web, `/routines/explore` en móvil). Falta
-   un selector de plantillas o pintar las 3 recomendaciones de `GET /routines/recommended`.
-3. **Pool de producción.** `GET /exercises/engine-pool` devuelve vacío si el catálogo aún no tiene rasgos enlazados
-   (el enlace se hace por nombre en cada arranque, idempotente). El cliente ya muestra el estado «Aún no podemos armarla»;
-   falta un job que re-enlace cuando el catálogo llega después del arranque.
-4. **Dos fuentes del pool** (`engine-pool.json` en backend y `packages/routine-engine/data`): sin comprobación cruzada
-   entre repos. El de la app solo se usa en pruebas (`@gymsheet/routine-engine/test-pool`).
-5. Citas científicas de las reglas: siguen marcadas «verificar» y no se muestran al usuario.
+## Deuda
+1. «Otra opción» descarta sin aviso las ediciones manuales de la propuesta.
+2. «Guardar en mi perfil» no guarda `sport`, `daysAvailable` ni equipo del gimnasio.
+3. El móvil no tiene infraestructura de pruebas de componentes (solo `node --test` de `.ts`): las pantallas de Repi,
+   el selector y el onboarding móvil se cubren con type-check, lint y la lógica compartida en `hooks`.
+4. Sin capturas ni prueba en dispositivo (ver informe).
