@@ -11,7 +11,7 @@ import {
 } from '@gymsheet/domain';
 import { consoleLogger } from '@gymsheet/observability';
 import type { ExerciseVideo } from '@gymsheet/types';
-import { Component, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Linking, Pressable, Text, TurboModuleRegistry, UIManager, View, type ViewProps } from 'react-native';
 import type { WebViewProps } from 'react-native-webview';
 import { env } from '@/config/env';
@@ -71,6 +71,7 @@ export function ExerciseYoutubePlayer({ exerciseId, exerciseName, videos }: { ex
   const ordered = useMemo(() => orderExerciseVideos(videos), [videos]);
   const [index, setIndex] = useState(0);
   const [exhausted, setExhausted] = useState(false);
+  const advancedFrom = useRef<string | null>(null);
   const video = ordered[index];
   const baseUrl = useMemo(() => youtubeBaseUrl(env.webOrigin), []);
   const html = useMemo(
@@ -85,6 +86,8 @@ export function ExerciseYoutubePlayer({ exerciseId, exerciseName, videos }: { ex
   if (!video || !html) return null;
 
   const advance = (reason: string, code?: number) => {
+    if (advancedFrom.current === video.videoId) return;
+    advancedFrom.current = video.videoId;
     // Sin el id del usuario ni del dispositivo: solo qué vídeo falló y por qué.
     consoleLogger.warn('exercise_video.playback_failed', {
       exerciseId,

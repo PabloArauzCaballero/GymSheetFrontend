@@ -69,7 +69,7 @@ describe('ExerciseVideoQueue', () => {
   it('rechaza solo tras confirmar', async () => {
     reject.mockResolvedValue({ ...row, status: 'REJECTED' });
     renderQueue();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rechazar vídeo' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Rechazar vídeo de/u }));
     await waitFor(() => expect(reject).toHaveBeenCalledWith(row.id));
   });
 

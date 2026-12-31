@@ -103,7 +103,7 @@ export function YoutubePlayer({
         <div aria-hidden className="aspect-video w-full rounded-[var(--radius-md)] bg-[var(--surface-low)]" />
       )}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
-        <a className="underline underline-offset-4 hover:text-[var(--text)]" href={video.channelUrl} rel="noopener noreferrer" target="_blank">
+        <a className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-[var(--text)]" href={video.channelUrl} rel="noopener noreferrer" target="_blank">
           {youtubeCreditText(video)}
         </a>
         {notice ? <span className="rounded-full bg-[var(--surface-high)] px-2 py-0.5 text-[var(--text)]">{notice}</span> : null}

@@ -157,13 +157,13 @@ function QueueRow({
             {previewing ? 'Ocultar vista previa' : 'Vista previa'}
           </Button>
           {item.status !== 'REJECTED' ? (
-            <Button aria-label="Rechazar vídeo" disabled={busy} onClick={onReject} variant="ghost">
+            <Button aria-label={`Rechazar vídeo de ${item.exerciseName ?? item.videoId}`} disabled={busy} onClick={onReject} variant="ghost">
               <X aria-hidden className="size-4" />
               Rechazar
             </Button>
           ) : null}
           {pending || item.status === 'REJECTED' || item.status === 'BROKEN' ? (
-            <Button loading={busy} onClick={onApprove} variant="primary">
+            <Button aria-label={`Aprobar vídeo de ${item.exerciseName ?? item.videoId}`} loading={busy} onClick={onApprove} variant="secondary">
               <Check aria-hidden className="size-4" />
               Aprobar
             </Button>
