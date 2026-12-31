@@ -59,8 +59,8 @@ export function programCloseWeeksValue(summary: ProgramCloseSummary): string {
 export function programClosePendingNote(summary: ProgramCloseSummary): string | null {
   if (summary.pendingWeeks === 0) return null;
   return summary.pendingWeeks === 1
-    ? '1 semana pendiente de cerrar; no se tiene en cuenta.'
-    : `${summary.pendingWeeks} semanas pendientes de cerrar; no se tienen en cuenta.`;
+    ? '1 semana sin registrar; no se tiene en cuenta.'
+    : `${summary.pendingWeeks} semanas sin registrar; no se tienen en cuenta.`;
 }
 
 export type ProgramCloseOption = { action: CloseAction; label: string; hint: string };
